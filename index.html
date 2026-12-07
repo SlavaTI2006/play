@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0d1528">
+  <title>Knightfall: The Iron Kingdom</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- The game container keeps a 16:9 ratio and is scaled by CSS -->
+  <div id="game-container">
+    <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+    <!-- HTML overlays for all menus (shown/hidden by main.js) -->
+    <div id="overlay">
+
+      <!-- START MENU -->
+      <div id="menu-screen" class="screen">
+        <h1 class="game-title">KNIGHTFALL</h1>
+        <p class="game-subtitle">THE IRON KINGDOM</p>
+        <div class="menu-buttons">
+          <button id="btn-play" class="menu-button">PLAY</button>
+          <button id="btn-shop" class="menu-button secondary">SKINS</button>
+          <button id="btn-howto" class="menu-button secondary">HOW TO PLAY</button>
+        </div>
+        <p class="select-label">SELECT LEVEL</p>
+        <div class="level-buttons" id="level-buttons"></div>
+        <p class="menu-wallet">COINS TO SPEND: <span id="menu-wallet">0</span></p>
+        <p class="menu-footer">v0.9 &mdash; prototype build</p>
+      </div>
+
+      <!-- HOW TO PLAY -->
+      <div id="howto-screen" class="screen hidden">
+        <h2 class="howto-title">HOW TO PLAY</h2>
+        <ul class="controls-list">
+          <li>
+            <span class="keys"><span class="key">A</span><span class="key">D</span></span>
+            or <span class="keys"><span class="key">&#8592;</span><span class="key">&#8594;</span></span>
+            Move
+          </li>
+          <li>
+            <span class="keys"><span class="key">SPACE</span></span>
+            or <span class="keys"><span class="key">W</span><span class="key">&#8593;</span></span>
+            Jump
+          </li>
+          <li>
+            <span class="keys"><span class="key">J</span></span>
+            or <span class="keys"><span class="key">LEFT CLICK</span></span>
+            Shoot magic bolts
+          </li>
+          <li>
+            <span class="keys"><span class="key">R</span></span>
+            Restart the level
+          </li>
+          <li>
+            <span class="keys"><span class="key">M</span></span>
+            Back to the main menu
+          </li>
+          <li>
+            <span class="keys"><span class="key">P</span></span>
+            Music on / off
+          </li>
+        </ul>
+        <p class="controls-goal">Collect ALL the coins to open the portal, defeat the gloom slimes, and reach the next level!</p>
+        <p class="controls-goal">Sandy platforms crumble if you linger &mdash; keep moving! Wooden platforms glide on rails &mdash; hop on and ride!</p>
+        <p class="controls-goal">Pale cracked platforms split in two the moment you stand on them &mdash; don't stop!</p>
+        <p class="controls-goal">Green slimes are friends: walk into one to regain a heart. Blue slimes shoot lasers &mdash; dodge!</p>
+        <button id="btn-back" class="menu-button secondary">BACK</button>
+      </div>
+
+      <!-- GAME OVER -->
+      <div id="gameover-screen" class="screen hidden">
+        <h2 class="gameover-title">GAME OVER</h2>
+        <p class="gameover-text">The Iron Kingdom still needs you, Sir Nova!</p>
+        <div class="menu-buttons">
+          <button id="btn-restart" class="menu-button">TRY AGAIN</button>
+          <button id="btn-menu" class="menu-button secondary">MAIN MENU</button>
+        </div>
+      </div>
+
+      <!-- VICTORY (all levels complete) -->
+      <div id="victory-screen" class="screen hidden">
+        <h2 class="victory-title">VICTORY!</h2>
+        <p class="gameover-text">Sir Nova has freed the Iron Kingdom... for now!</p>
+        <div class="menu-buttons">
+          <button id="btn-again" class="menu-button">PLAY AGAIN</button>
+          <button id="btn-menu2" class="menu-button secondary">MAIN MENU</button>
+        </div>
+      </div>
+
+      <!-- SKIN SHOP -->
+      <div id="shop-screen" class="screen hidden">
+        <h2 class="howto-title">SKIN SHOP</h2>
+        <p class="shop-wallet">YOUR COINS: <span id="shop-coins">0</span></p>
+        <div class="skin-grid" id="skin-grid"></div>
+        <p class="shop-hint">Collect coins in levels to earn money &mdash; each coin is worth 1.</p>
+        <button id="btn-shop-back" class="menu-button secondary">BACK</button>
+      </div>
+
+    </div>
+
+    <!-- music on/off toggle (also the P key) -->
+    <button id="btn-music" class="music-button" title="Music on/off (P)">&#128266;</button>
+
+    <!-- Touch controls: a round move pad on the left, two round action
+         buttons on the right. Shown only on phones / tablets. -->
+    <div id="touch-controls" class="hidden">
+      <div id="touch-pad" class="touch-pad" aria-label="Move">
+        <span class="touch-pad-arrow left">&#9664;</span>
+        <span class="touch-pad-knob"></span>
+        <span class="touch-pad-arrow right">&#9654;</span>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-jump" class="touch-button touch-jump" aria-label="Jump">&#8679;</button>
+        <button id="touch-shoot" class="touch-button touch-shoot" aria-label="Shoot">&#9679;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plain scripts (no modules) so the game runs from a double-clicked
+       index.html. Load order matters: data -> input -> entities -> main. -->
+  <script src="js/level.js?v=12"></script>
+  <script src="js/input.js?v=12"></script>
+  <script src="js/audio.js?v=12"></script>
+  <script src="js/sfx.js?v=12"></script>
+  <script src="js/projectile.js?v=12"></script>
+  <script src="js/enemy.js?v=12"></script>
+  <script src="js/boss.js?v=12"></script>
+  <script src="js/skins.js?v=12"></script>
+  <script src="js/player.js?v=12"></script>
+  <script src="js/main.js?v=12"></script>
+</body>
+</html>

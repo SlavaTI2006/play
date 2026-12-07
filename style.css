@@ -1,0 +1,575 @@
+/* ============================================================
+   KNIGHTFALL: THE IRON KINGDOM - style.css
+   Page layout, responsive canvas scaling and all menu styling.
+   ============================================================ */
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  /* stop the page from scrolling / rubber-banding / pull-to-refresh
+     while playing on a phone */
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 30%, #1c2b52 0%, #0d1528 70%);
+  overflow: hidden;
+  font-family: "Trebuchet MS", "Comic Sans MS", "Segoe UI", sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+/* The container keeps a fixed 16:9 ratio and scales to fit the window.
+   container-type lets the menu text scale with the box (cqw units). */
+#game-container {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  /* dvh handles mobile browser bars that hide on scroll */
+  width: min(100vw, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  box-shadow: 0 12px 60px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  container-type: size;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ============================ OVERLAYS ============================ */
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  /* let mouse events reach the canvas while playing */
+  pointer-events: none;
+}
+
+.screen {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  gap: 2.1cqw;
+  text-align: center;
+  background: radial-gradient(circle at 50% 40%,
+              rgba(16, 28, 66, 0.60), rgba(8, 14, 34, 0.82));
+}
+
+.hidden { display: none; }
+
+/* ============================ TITLES ============================ */
+
+.game-title {
+  margin: 0;
+  font-size: 88px;
+  font-size: 7cqw;
+  font-weight: 900;
+  letter-spacing: 4px;
+  background: linear-gradient(#fff3b0, #ffd75e 45%, #e8952a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 0 #7c4a12) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+  animation: float 3.2s ease-in-out infinite;
+}
+
+.game-subtitle {
+  margin: -18px 0 0;
+  margin-top: -1.5cqw;
+  font-size: 24px;
+  font-size: 1.9cqw;
+  font-weight: 700;
+  letter-spacing: 12px;
+  letter-spacing: 1cqw;
+  color: #dfe9ff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.howto-title {
+  margin: 0;
+  font-size: 46px;
+  font-size: 3.6cqw;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #ffe27a;
+  text-shadow: 0 3px 0 #7c4a12, 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.gameover-title {
+  margin: 0;
+  font-size: 74px;
+  font-size: 6cqw;
+  font-weight: 900;
+  letter-spacing: 6px;
+  background: linear-gradient(#ffb199, #ff6b5e 40%, #d92f3f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 0 #6e1420) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+  animation: float 2.6s ease-in-out infinite;
+}
+
+.gameover-text {
+  margin: 0;
+  color: #eef4ff;
+  font-size: 22px;
+  font-size: 1.7cqw;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
+}
+
+/* ============================ BUTTONS ============================ */
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  gap: 1.3cqw;
+}
+
+.menu-button {
+  --edge: #8a5a00;
+  min-width: 260px;
+  min-width: 21cqw;
+  padding: 14px 44px;
+  padding: 1.1cqw 3.4cqw;
+  font-family: inherit;
+  font-size: 24px;
+  font-size: 1.9cqw;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #5a3b00;
+  background: linear-gradient(#ffe27a, #f0a52a);
+  border: 3px solid var(--edge);
+  border-radius: 16px;
+  box-shadow: 0 6px 0 var(--edge), 0 10px 18px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.08s ease;
+}
+
+.menu-button:hover {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 0 var(--edge), 0 12px 20px rgba(0, 0, 0, 0.35);
+}
+
+.menu-button:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--edge), 0 6px 10px rgba(0, 0, 0, 0.3);
+}
+
+.menu-button.secondary {
+  --edge: #274f92;
+  color: #0c2a5e;
+  background: linear-gradient(#9cc3ff, #4b7dd8);
+}
+
+/* ========================= HOW TO PLAY ========================= */
+
+.controls-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  gap: 1.1cqw;
+  font-size: 22px;
+  font-size: 1.7cqw;
+  color: #eef4ff;
+}
+
+.keys { white-space: nowrap; }
+
+.key {
+  display: inline-block;
+  padding: 3px 12px;
+  padding: 0.25cqw 0.95cqw;
+  margin: 0 3px;
+  font-size: 18px;
+  font-size: 1.4cqw;
+  font-weight: 700;
+  color: #24344f;
+  background: #f4f7ff;
+  border: 2px solid #90a7d4;
+  border-bottom-width: 5px;
+  border-radius: 10px;
+}
+
+.controls-goal {
+  margin: 0;
+  color: #bfe08f;
+  font-size: 20px;
+  font-size: 1.55cqw;
+}
+
+.menu-wallet {
+  margin: 0;
+  color: #ffe27a;
+  font-size: 1.2cqw;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.menu-wallet span { color: #fff8d8; }
+
+.menu-footer {
+  position: absolute;
+  bottom: 18px;
+  width: 100%;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 14px;
+  font-size: 1.1cqw;
+  letter-spacing: 1px;
+}
+
+/* ========================= MUSIC BUTTON ========================= */
+
+.music-button {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  right: 1.1cqw;
+  bottom: 1.1cqw;
+  width: 46px;
+  height: 46px;
+  width: 3.6cqw;
+  height: 3.6cqw;
+  font-size: 20px;
+  font-size: 1.6cqw;
+  line-height: 1;
+  color: #eef4ff;
+  background: rgba(15, 25, 55, 0.6);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 10;
+  transition: background 0.12s ease, transform 0.08s ease;
+}
+
+.music-button:hover {
+  background: rgba(40, 70, 140, 0.85);
+  transform: scale(1.08);
+}
+
+.music-button.off {
+  opacity: 0.55;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+/* ========================= LEVEL SELECT ========================= */
+
+.select-label {
+  margin: 0;
+  color: #dfe9ff;
+  font-size: 15px;
+  font-size: 1.2cqw;
+  letter-spacing: 3px;
+  opacity: 0.85;
+}
+
+.level-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  gap: 1cqw;
+  max-width: 82cqw;
+}
+
+.menu-button.level-button {
+  min-width: 0;
+  padding: 10px 22px;
+  padding: 0.8cqw 1.8cqw;
+  font-size: 17px;
+  font-size: 1.35cqw;
+  letter-spacing: 1px;
+  border-radius: 12px;
+}
+
+/* ========================= TOUCH CONTROLS ========================= */
+/* Round, translucent pads like in phone games. Only shown while
+   playing on a touch device (main.js toggles .hidden). */
+
+#touch-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none; /* only the pads themselves catch touches */
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 2.2vmin 3.2vmin calc(2.2vmin + env(safe-area-inset-bottom, 0px));
+  touch-action: none;
+}
+
+.touch-pad {
+  pointer-events: auto;
+  position: relative;
+  width: 21vmin;
+  height: 21vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.16), rgba(20, 30, 60, 0.28));
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.25);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* the sliding knob inside the pad */
+.touch-pad-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 38%;
+  height: 38%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, rgba(255, 255, 255, 0.55), rgba(140, 180, 255, 0.25));
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  transform: translate(-50%, -50%);
+  transition: transform 0.07s linear;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* knob leans left/right while a direction is held */
+.touch-pad[data-dir="-1"] .touch-pad-knob { transform: translate(calc(-50% - 70%), -50%); }
+.touch-pad[data-dir="1"] .touch-pad-knob { transform: translate(calc(-50% + 70%), -50%); }
+
+.touch-pad.active {
+  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.26), rgba(30, 50, 95, 0.38));
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+.touch-pad-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 3.2vmin;
+  color: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+.touch-pad-arrow.left { left: 6%; }
+.touch-pad-arrow.right { right: 6%; }
+
+.touch-actions {
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 2.6vmin;
+}
+
+.touch-button {
+  pointer-events: auto;
+  width: 17vmin;
+  height: 17vmin;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  font-size: 6.5vmin;
+  line-height: 1;
+  color: #f4f8ff;
+  font-family: inherit;
+  font-weight: 900;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.06s ease, filter 0.06s ease;
+}
+
+.touch-jump {
+  background: radial-gradient(circle at 40% 35%, rgba(190, 235, 130, 0.65), rgba(46, 120, 60, 0.62));
+  box-shadow: 0 5px 0 rgba(24, 70, 34, 0.85), 0 0 16px rgba(130, 220, 120, 0.28);
+}
+
+.touch-shoot {
+  background: radial-gradient(circle at 40% 35%, rgba(255, 215, 90, 0.7), rgba(170, 110, 20, 0.62));
+  box-shadow: 0 5px 0 rgba(105, 66, 8, 0.85), 0 0 16px rgba(255, 200, 80, 0.28);
+}
+
+.touch-button.pressed,
+.touch-button:active {
+  transform: scale(0.94) translateY(3px);
+  filter: brightness(1.15);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* coarse pointer = touch device: give pads real screen sizes and
+   guarantee they never block the menus */
+@media (pointer: coarse), (max-width: 900px) {
+  .touch-button { width: 19vmin; height: 19vmin; font-size: 7vmin; }
+  .touch-pad { width: 24vmin; height: 24vmin; }
+}
+
+/* On a portrait phone the 16:9 box becomes a thin strip and the pads
+   would eat the screen - shrink them, they overlap the canvas edges. */
+@media (orientation: portrait) {
+  #touch-controls { padding: 1.5vmin 2vmin calc(1.5vmin + env(safe-area-inset-bottom, 0px)); }
+  .touch-pad { width: 30vw; height: 30vw; }
+  .touch-button { width: 24vw; height: 24vw; font-size: 9vw; }
+  .touch-pad-arrow { font-size: 4.5vw; }
+}
+
+/* ========================= SKIN SHOP ========================= */
+
+.shop-wallet {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6cqw;
+  padding: 0.7cqw 1.6cqw;
+  border-radius: 999px;
+  background: rgba(255, 210, 63, 0.12);
+  border: 2px solid rgba(255, 210, 63, 0.45);
+  color: #ffe27a;
+  font-size: 1.5cqw;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.shop-wallet::before {
+  content: '';
+  display: inline-block;
+  width: 1.2cqw;
+  height: 1.2cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff3b0, #ffd23f 45%, #c98f1b);
+  border: 2px solid #c98f1b;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.skin-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1cqw;
+  width: min(88cqw, 1040px);
+}
+
+.skin-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5cqw;
+  padding: 0.9cqw 0.6cqw;
+  border-radius: 14px;
+  background: rgba(22, 36, 74, 0.78);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  transition: transform 0.08s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.skin-card.equipped {
+  border-color: #ffd23f;
+  box-shadow: 0 0 0 2px rgba(255, 210, 63, 0.35), 0 0 22px rgba(255, 210, 63, 0.28);
+}
+
+.skin-preview {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  image-rendering: auto;
+}
+
+.skin-name {
+  color: #eef4ff;
+  font-size: 1.1cqw;
+  font-weight: 800;
+  letter-spacing: 1px;
+  line-height: 1.15;
+  min-height: 2.4cqw;
+  display: flex;
+  align-items: center;
+  text-align: center;
+}
+
+.skin-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35cqw;
+  font-size: 1.05cqw;
+  font-weight: 800;
+  color: #ffe27a;
+  letter-spacing: 1px;
+}
+
+.skin-price.owned { color: #bfe08f; }
+.skin-price.too-much { color: #ff9d9d; }
+
+.skin-price::before {
+  content: '';
+  width: 0.85cqw;
+  height: 0.85cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff3b0, #ffd23f 45%, #c98f1b);
+}
+
+.skin-price.owned::before,
+.skin-price.equipped::before { display: none; }
+
+/* action button under each card, reuse the menu button look but smaller */
+.menu-button.skin-action {
+  min-width: 0;
+  width: 100%;
+  padding: 0.55cqw 0.4cqw;
+  font-size: 1cqw;
+  letter-spacing: 1px;
+  border-radius: 9px;
+  box-shadow: 0 3px 0 var(--edge);
+}
+
+.menu-button.skin-action:disabled {
+  cursor: default;
+  filter: grayscale(0.7) brightness(0.75);
+  transform: none;
+  box-shadow: 0 3px 0 var(--edge);
+}
+
+.shop-hint {
+  margin: 0;
+  color: #bfe08f;
+  font-size: 1.25cqw;
+}
+
+@media (orientation: portrait) {
+  .skin-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); width: 92cqw; gap: 0.7cqw; }
+  .skin-name { font-size: 1.6cqw; }
+  .skin-price { font-size: 1.5cqw; }
+  .menu-button.skin-action { font-size: 1.5cqw; padding: 0.8cqw 0.4cqw; }
+  .shop-wallet { font-size: 2.4cqw; padding: 1cqw 2cqw; }
+  .shop-hint { font-size: 2cqw; }
+}
+
+/* ========================= VICTORY ========================= */
+
+.victory-title {
+  margin: 0;
+  font-size: 64px;
+  font-size: 5.2cqw;
+  font-weight: 900;
+  letter-spacing: 4px;
+  background: linear-gradient(#d9ffb0, #7ee85a 45%, #2fa84f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 0 #1c6b30) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+  animation: float 2.8s ease-in-out infinite;
+}

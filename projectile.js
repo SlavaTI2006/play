@@ -17,6 +17,17 @@ class Projectile {
     this.h = 10;
     this.age = 0;
     this.dead = false;   // flagged when it should be removed
+
+    // the player's bolts take their colours from the equipped weapon
+    if (!hostile && typeof weaponForSkin === 'function' && typeof Profile !== 'undefined') {
+      const wep = weaponForSkin(Profile.skin);
+      if (wep) {
+        this.glow = 'rgba(' + wep.glow + ', 0.95)';
+        this.trailColor = wep.bolt;
+        this.tailColor = wep.bolt;
+        this.headColor = wep.boltHead;
+      }
+    }
   }
 
   get rect() {
@@ -69,10 +80,10 @@ class Projectile {
       return;
     }
 
-    const glow = this.hostile ? 'rgba(170, 120, 255, 0.95)' : 'rgba(90, 190, 255, 0.9)';
-    const trail = this.hostile ? '#b48cff' : '#7fd0ff';
-    const tail = this.hostile ? '#7a4fe0' : '#3f9fe8';
-    const head = this.hostile ? '#e8d8ff' : '#ffffff';
+    const glow = this.glow || (this.hostile ? 'rgba(170, 120, 255, 0.95)' : 'rgba(90, 190, 255, 0.9)');
+    const trail = this.trailColor || (this.hostile ? '#b48cff' : '#7fd0ff');
+    const tail = this.tailColor || (this.hostile ? '#7a4fe0' : '#3f9fe8');
+    const head = this.headColor || (this.hostile ? '#e8d8ff' : '#ffffff');
 
     // trail direction: backwards along the velocity
     const len = Math.hypot(this.vx, this.vy) || 1;

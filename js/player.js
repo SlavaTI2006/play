@@ -39,6 +39,7 @@ class Player {
     this.coyote = 0;        // grace time to jump after walking off a ledge
     this.jumpBuffer = 0;    // remembers a jump pressed just before landing
     this.airJumps = 0;      // mid-air jumps used since leaving the ground
+    this.airJumpActive = false; // true while rising from a mid-air jump
   }
 
   get rect() { return { x: this.x, y: this.y, w: this.w, h: this.h }; }
@@ -51,6 +52,8 @@ class Player {
     this.vx = 0;
     this.vy = 0;
     this.invuln = 1.2;
+    this.airJumps = 0;
+    this.airJumpActive = false;
   }
 
   update(dt, input, platforms) {
@@ -66,7 +69,10 @@ class Player {
     // The GOLDEN KING skin unlocks a second, mid-air jump.
     this.coyote = this.onGround ? 0.1 : Math.max(0, this.coyote - dt);
     const canDoubleJump = !!(this.skin && this.skin.doubleJump);
-    if (this.onGround) this.airJumps = 0;
+    if (this.onGround) {
+      this.airJumps = 0;
+      this.airJumpActive = false;
+    }
 
     if (input.justPressed('jump')) this.jumpBuffer = 0.12;
     this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
@@ -77,17 +83,22 @@ class Player {
       this.jumpBuffer = 0;
       this.coyote = 0;
       this.onGround = false;
+      this.airJumpActive = false;
     } else if (this.jumpBuffer > 0 && canDoubleJump && this.airJumps < 1) {
       // mid-air jump: one extra kick of sparkle
       this.airJumps += 1;
+      this.airJumpActive = true;
       this.vy = -this.jumpVelocity * 0.92;
       this.jumpBuffer = 0;
       if (typeof spawnBurst === 'function') {
         spawnBurst(this.centerX, this.y + this.h, '#ffe27a', 8, 140);
       }
     }
-    // releasing jump early cuts the jump short (variable jump height)
-    if (!input.isDown('jump') && this.vy < -260) this.vy = -260;
+    // Releasing jump early cuts the jump short (variable jump height).
+    // The mid-air jump keeps its full height on purpose: it is usually a
+    // quick tap, and clipping it made the double jump feel broken.
+    if (!input.isDown('jump') && this.vy < -260 && !this.airJumpActive) this.vy = -260;
+    if (this.vy >= 0) this.airJumpActive = false;
 
     // --- gravity
     this.vy = Math.min(this.vy + this.gravity * dt, this.maxFall);

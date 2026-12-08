@@ -14,7 +14,9 @@ class Enemy {
     this.maxX = data.maxX;
     this.speed = data.speed || 85; // later levels spawn faster slimes
     this.dir = 1;
-    this.maxHp = data.hp || 2;     // tank slimes (3+) take more hits
+    this.baseHp = data.hp || 2;    // the slime's designed toughness
+    // every slime is twice as tough as before
+    this.maxHp = this.baseHp * 2;
     this.hp = this.maxHp;
     this.kind = data.kind || 'normal'; // 'normal' or 'laser'
     if (this.kind === 'laser') this.shootCooldown = 1 + Math.random() * 0.8;
@@ -33,10 +35,17 @@ class Enemy {
     if (this.kind === 'laser') this.shootCooldown -= dt;
   }
 
-  takeHit() {
-    this.hp -= 1;
+  // `dmg` comes from the weapon: a hammer bolt takes 4, a wand 1.
+  takeHit(dmg = 1) {
+    this.hp -= dmg;
     this.hitFlash = 0.15;
     if (this.hp <= 0) this.dead = true;
+  }
+
+  // Heavier weapons shove a slime further along its patrol path.
+  knockback(px) {
+    this.dir = px >= this.x + this.w / 2 ? 1 : -1;
+    this.x = clamp(this.x + px * this.dir, this.minX, this.maxX);
   }
 
   draw(ctx, time) {
@@ -50,7 +59,7 @@ class Enemy {
     // body color by kind: orange normal, dark red tank, blue laser
     const skin = this.kind === 'laser'
       ? { top: '#6fb4ff', bottom: '#2f5fd0', dark: '#1c3f8f' }
-      : (this.maxHp > 2
+      : (this.baseHp > 2
         ? { top: '#e83a2f', bottom: '#9c1f14', dark: '#701810' }
         : { top: '#ff9d47', bottom: '#e2482f', dark: '#8f2418' });
 

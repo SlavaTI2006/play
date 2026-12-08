@@ -38,6 +38,8 @@ class Player {
     this.shootFlash = 0;    // muzzle flash timer
     this.coyote = 0;        // grace time to jump after walking off a ledge
     this.jumpBuffer = 0;    // remembers a jump pressed just before landing
+    this.airJumps = 0;      // mid-air jumps used since leaving the ground
+    this.airJumpActive = false; // true while rising from a mid-air jump
   }
 
   get rect() { return { x: this.x, y: this.y, w: this.w, h: this.h }; }
@@ -50,6 +52,8 @@ class Player {
     this.vx = 0;
     this.vy = 0;
     this.invuln = 1.2;
+    this.airJumps = 0;
+    this.airJumpActive = false;
   }
 
   update(dt, input, platforms) {
@@ -62,17 +66,39 @@ class Player {
     if (move !== 0) this.facing = move;
 
     // --- jumping (coyote time + input buffering = forgiving controls)
+    // The GOLDEN KING skin unlocks a second, mid-air jump.
+    this.coyote = this.onGround ? 0.1 : Math.max(0, this.coyote - dt);
+    const canDoubleJump = !!(this.skin && this.skin.doubleJump);
+    if (this.onGround) {
+      this.airJumps = 0;
+      this.airJumpActive = false;
+    }
+
     if (input.justPressed('jump')) this.jumpBuffer = 0.12;
     this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
-    this.coyote = this.onGround ? 0.1 : Math.max(0, this.coyote - dt);
+
     if (this.jumpBuffer > 0 && this.coyote > 0) {
+      // ground (or ledge) jump
       this.vy = -this.jumpVelocity;
       this.jumpBuffer = 0;
       this.coyote = 0;
       this.onGround = false;
+      this.airJumpActive = false;
+    } else if (this.jumpBuffer > 0 && canDoubleJump && this.airJumps < 1) {
+      // mid-air jump: one extra kick of sparkle
+      this.airJumps += 1;
+      this.airJumpActive = true;
+      this.vy = -this.jumpVelocity * 0.92;
+      this.jumpBuffer = 0;
+      if (typeof spawnBurst === 'function') {
+        spawnBurst(this.centerX, this.y + this.h, '#ffe27a', 8, 140);
+      }
     }
-    // releasing jump early cuts the jump short (variable jump height)
-    if (!input.isDown('jump') && this.vy < -260) this.vy = -260;
+    // Releasing jump early cuts the jump short (variable jump height).
+    // The mid-air jump keeps its full height on purpose: it is usually a
+    // quick tap, and clipping it made the double jump feel broken.
+    if (!input.isDown('jump') && this.vy < -260 && !this.airJumpActive) this.vy = -260;
+    if (this.vy >= 0) this.airJumpActive = false;
 
     // --- gravity
     this.vy = Math.min(this.vy + this.gravity * dt, this.maxFall);
@@ -181,21 +207,91 @@ class Player {
     ctx.closePath();
     ctx.fill();
 
-    // blaster arm on the shoulder (the skin colours it; the bolt stays cyan)
+    // shoulder pauldron on the staff arm
     ctx.fillStyle = sk.arms;
     ctx.strokeStyle = sk.outline;
     ctx.lineWidth = 2;
-    beginRoundRect(10, 27 + bob, 15, 8, 3); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = sk.muzzle;
+    beginRoundRect(9, 25 + bob, 16, 9, 4); ctx.fill(); ctx.stroke();
+
+    // ---- magic staff (weapon skin) ----
+    // It tilts forward while shooting/jumping and glows at the gem.
+    const wep = weaponForSkin(sk.id);
+    ctx.save();
+    ctx.translate(24, 30 + bob);
+    const tilt = (this.state === 'jump' ? 0.5 : 0.2) + Math.sin(t * 4) * 0.03 +
+      (this.shootFlash > 0 ? 0.2 : 0);
+    ctx.rotate(-1.15 + tilt); // shaft runs along local +x
+
+    // shaft
+    const shaft = ctx.createLinearGradient(0, 0, 50, 0);
+    shaft.addColorStop(0, wep.woodEdge);
+    shaft.addColorStop(0.5, wep.wood);
+    shaft.addColorStop(1, wep.woodEdge);
+    ctx.strokeStyle = shaft;
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(26, 31 + bob, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    if (this.shootFlash > 0) {
-      ctx.fillStyle = 'rgba(160, 225, 255, 0.85)';
+    ctx.moveTo(-8, 0);
+    ctx.lineTo(50, 0);
+    ctx.stroke();
+
+    // metal rings
+    ctx.strokeStyle = wep.metal;
+    ctx.lineWidth = 2.5;
+    for (const rx of [4, 16, 34]) {
       ctx.beginPath();
-      ctx.arc(29, 31 + bob, 9, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(rx, -3.6);
+      ctx.lineTo(rx, 3.6);
+      ctx.stroke();
     }
+
+    // crown prongs
+    ctx.fillStyle = wep.metal;
+    ctx.strokeStyle = wep.metalEdge;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(46, -6); ctx.lineTo(58, -12); ctx.lineTo(54, -2); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(46, 6); ctx.lineTo(58, 12); ctx.lineTo(54, 2); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(48, 0); ctx.lineTo(62, 0); ctx.lineTo(54, -4); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // glowing gem
+    const pulse = 1 + Math.sin(t * 6) * 0.12 + (this.shootFlash > 0 ? 0.5 : 0);
+    ctx.save();
+    ctx.shadowColor = 'rgba(' + wep.glow + ', 0.95)';
+    ctx.shadowBlur = 14 + (this.shootFlash > 0 ? 10 : 0);
+    ctx.fillStyle = wep.gem;
+    ctx.beginPath();
+    ctx.arc(50, 0, 5 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.beginPath();
+    ctx.arc(48.5, -1.5, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // muzzle spark at the tip
+    if (this.shootFlash > 0) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(' + wep.glow + ', 1)';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = wep.boltHead;
+      ctx.beginPath();
+      ctx.arc(62, 0, 7 * (this.shootFlash / 0.09), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // front hand gripping the staff
+    ctx.fillStyle = sk.arms;
+    ctx.strokeStyle = sk.outline;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(23, 31 + bob, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
 
     // helmet
     ctx.fillStyle = sk.helmet;

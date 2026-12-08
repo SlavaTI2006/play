@@ -20,7 +20,7 @@ const SKINS = [
     armorTop: '#5b95f5', armorBottom: '#2b5fc0', outline: '#1c3f8f',
     helmet: '#4f8ef7', visor: '#12244d', belt: '#d9a441',
     emblem: '#bfe0ff', arms: '#274b8f', muzzle: '#59c2ff',
-    plume: '#ff5a4e', plumeEdge: '#c23a30',
+    plume: '#ff5a4e', plumeEdge: '#c23a30',a
     perk: 'Collect coins, dodge slimes, stay alive.',
   },
   {

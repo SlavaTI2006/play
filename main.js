@@ -375,14 +375,17 @@ function updatePlayer(dt) {
     Game.ammo = Math.min(LEVEL.limitedAmmo, Game.ammo + dt / 1.5);
   }
 
-  // hold-to-fire with a small cooldown (needs a bolt in limited levels)
+  // hold-to-fire. The weapon decides the rate, the damage, the bolt
+  // speed and the bolt size (big weapons = slow and hard-hitting).
   const hasAmmo = Game.ammo === null || Game.ammo >= 1;
   if (Input.isDown('shoot') && p.shootCooldown <= 0 && hasAmmo) {
-    p.shootCooldown = SHOOT_COOLDOWN;
+    const wep = equippedWeapon();
+    p.shootCooldown = wep.cooldown;
     p.shootFlash = 0.09;
     SFX.shoot();
     if (Game.ammo !== null) Game.ammo -= 1;
-    Game.projectiles.push(new Projectile(p.centerX + p.facing * 30, p.y + 31, p.facing * 720, 0, false));
+    Game.projectiles.push(new Projectile(
+      p.centerX + p.facing * 30, p.y + 31, p.facing * wep.speed, 0, false));
   }
 
   // fell out of the world (into a pit)
@@ -629,8 +632,15 @@ function checkCollisions() {
     }
     if (hit) {
       pr.dead = true;
-      hit.takeHit();
-      spawnBurst(pr.x, pr.y, '#8fdcff', 8, 200);
+      hit.takeHit(pr.damage || 1);
+      if (pr.knock) hit.knockback(pr.knock);
+      const big = pr.damage || 1;
+      // big bolts kick a bit of gravity so heavy weapons feel heavy
+      spawnBurst(pr.x, pr.y, pr.trailColor || '#8fdcff',
+        5 + big * 2, 150 + big * 25, big >= 3);
+      if (big > 1) {
+        drawFloatText('-' + big, hit.x + hit.w / 2, hit.y - 8, pr.headColor || '#ffffff');
+      }
       if (hit.dead) {
         SFX.enemyDie();
         spawnBurst(hit.x + hit.w / 2, hit.y + hit.h / 2, '#ff9d47', 18, 260);
@@ -645,9 +655,9 @@ function checkCollisions() {
     const b = Game.boss;
     if (b && !b.dead && rectsOverlap(pr.rect, b.rect)) {
       pr.dead = true;
-      b.takeHit();
+      for (let i = 0; i < (pr.damage || 1); i++) b.takeHit();
       SFX.bossHit();
-      spawnBurst(pr.x, pr.y, '#c9a0ff', 6, 160);
+      spawnBurst(pr.x, pr.y, pr.headColor || '#c9a0ff', 6, 160);
       if (b.hp <= 0) bossDefeated();
       continue;
     }
@@ -1620,9 +1630,51 @@ function beginRoundRectC(c, x, y, w, h, r) {
   c.roundRect(x, y, w, h, r);
 }
 
-// Build one card per skin, once. Hidden skins (the secret crown) are
-// never listed here, so the shop cannot reveal them.
+// ============================================================
+// THE SHOP HAS TWO PAGES
+//   page 0 - KNIGHTS: the armour skins for Sir Nova
+//   page 1 - WEAPONS: the weapon skins, each a different shape with
+//            its own damage / fire rate
+// Hidden entries (the secret crown and its sceptre) are never listed.
+// ============================================================
+
+const Shop = {
+  page: 0,
+  pages: 2,
+};
+
+// Draw a single weapon, big, centred, for its shop card.
+function drawWeaponPreview(canvasEl, wep) {
+  const c = canvasEl.getContext('2d');
+  const W = canvasEl.width;
+  const H = canvasEl.height;
+  c.clearRect(0, 0, W, H);
+
+  // tinted glow behind it
+  const glow = c.createRadialGradient(W / 2, H / 2, 4, W / 2, H / 2, W * 0.6);
+  glow.addColorStop(0, 'rgba(' + wep.glow + ', 0.30)');
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = glow;
+  c.fillRect(0, 0, W, H);
+
+  c.save();
+  c.translate(W * 0.16, H / 2);
+  // scale so a 60-unit-long weapon fills most of the card
+  const s = (W * 0.94) / 82;
+  c.scale(s, s);
+  c.rotate(-0.55); // the same jaunty angle it is held at
+  drawWeaponShape(c, wep, 0.4, 0);
+  c.restore();
+}
+
+// Build the cards once for both pages.
 function buildShop() {
+  buildSkinPage();
+  buildWeaponPage();
+  refreshShop();
+}
+
+function buildSkinPage() {
   const grid = document.getElementById('skin-grid');
   grid.innerHTML = '';
   for (const sk of SKINS) {
@@ -1656,7 +1708,110 @@ function buildShop() {
     card.append(cv, name, perk, price, action);
     grid.appendChild(card);
   }
+}
+
+function buildWeaponPage() {
+  const grid = document.getElementById('weapon-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  for (const wep of WEAPONS) {
+    if (wep.hidden) continue;
+    const card = document.createElement('div');
+    card.className = 'skin-card weapon-card';
+    card.dataset.weapon = wep.id;
+
+    const cv = document.createElement('canvas');
+    cv.width = 160;
+    cv.height = 120;
+    cv.className = 'skin-preview weapon-preview';
+    drawWeaponPreview(cv, wep);
+
+    const name = document.createElement('div');
+    name.className = 'skin-name';
+    name.textContent = wep.name;
+
+    // the stat line: damage, fire rate, and who it comes with
+    const stats = document.createElement('div');
+    stats.className = 'weapon-stats';
+    const dps = (wep.damage / wep.cooldown).toFixed(1);
+    stats.innerHTML =
+      '<span class="ws-dmg">DMG ' + wep.damage + '</span>' +
+      '<span class="ws-rate">RATE ' + (wep.cooldown).toFixed(2) + 's</span>' +
+      '<span class="ws-dps">DPS ' + dps + '</span>';
+
+    const perk = document.createElement('div');
+    perk.className = 'skin-perk';
+    perk.textContent = wep.perk || '';
+
+    const price = document.createElement('div');
+    price.className = 'skin-price';
+
+    const action = document.createElement('button');
+    action.className = 'menu-button skin-action';
+    action.addEventListener('click', () => onWeaponAction(wep.id));
+
+    card.append(cv, name, stats, perk, price, action);
+    grid.appendChild(card);
+  }
+}
+
+// Show the page label + which cards are visible.
+function showShopPage(page) {
+  Shop.page = ((page % Shop.pages) + Shop.pages) % Shop.pages;
+  const skins = document.getElementById('skin-grid');
+  const weapons = document.getElementById('weapon-grid');
+  const label = document.getElementById('shop-page-label');
+  const hint = document.getElementById('shop-hint');
+  const prev = document.getElementById('btn-page-prev');
+  const next = document.getElementById('btn-page-next');
+
+  if (skins) skins.classList.toggle('hidden', Shop.page !== 0);
+  if (weapons) weapons.classList.toggle('hidden', Shop.page !== 1);
+  if (label) {
+    label.textContent = Shop.page === 0
+      ? '1 / 2 \u00B7 KNIGHTS'
+      : '2 / 2 \u00B7 WEAPONS';
+  }
+  if (hint) {
+    hint.textContent = Shop.page === 0
+      ? 'Skins change how Sir Nova looks and what powers he has.'
+      : 'Weapons change the shape of your shots. Big weapons hit hard but fire slowly.';
+  }
+  if (prev) prev.disabled = false;
+  if (next) next.disabled = false;
+  const tab = document.getElementById('btn-page-weapons');
+  if (tab) tab.textContent = Shop.page === 0 ? 'WEAPONS \u25B6' : '\u25C0 KNIGHTS';
+  // jump the scrolling sheet back to the top when switching pages
+  const sheet = document.getElementById('shop-scroll');
+  if (sheet) sheet.scrollTop = 0;
   refreshShop();
+  updateShopScrollButtons();
+}
+
+// Show / hide the phone scroll arrows based on how much is scrolled.
+function updateShopScrollButtons() {
+  const sheet = document.getElementById('shop-scroll');
+  const up = document.getElementById('btn-scroll-up');
+  const down = document.getElementById('btn-scroll-down');
+  if (!sheet) return;
+  const canScroll = sheet.scrollHeight - sheet.clientHeight > 4;
+  if (!canScroll) {
+    if (up) up.classList.add('hidden');
+    if (down) down.classList.add('hidden');
+    return;
+  }
+  if (up) up.classList.toggle('hidden', sheet.scrollTop <= 4);
+  if (down) {
+    const atBottom = sheet.scrollTop + sheet.clientHeight >= sheet.scrollHeight - 4;
+    down.classList.toggle('hidden', atBottom);
+  }
+}
+
+// Move the sheet by roughly one card-row per tap.
+function scrollShop(dir) {
+  const sheet = document.getElementById('shop-scroll');
+  if (!sheet) return;
+  sheet.scrollBy({ top: dir * sheet.clientHeight * 0.75, behavior: 'smooth' });
 }
 
 // Update wallet, prices and buttons to match the profile.
@@ -1665,7 +1820,7 @@ function refreshShop() {
   if (coinEl) coinEl.textContent = String(Profile.coins);
   refreshCoinHud();
 
-  for (const card of document.querySelectorAll('.skin-card')) {
+  for (const card of document.querySelectorAll('.skin-card:not(.weapon-card)')) {
     const sk = skinById(card.dataset.skin);
     const owned = Profile.owns(sk.id);
     const equipped = Profile.skin === sk.id;
@@ -1697,6 +1852,54 @@ function refreshShop() {
       btn.classList.add('secondary');
     }
   }
+
+  const heldWeapon = equippedWeapon().id;
+  for (const card of document.querySelectorAll('.weapon-card')) {
+    const wep = weaponById(card.dataset.weapon);
+    const owned = Profile.ownsWeapon(wep.id);
+    const equipped = heldWeapon === wep.id;
+    const priceEl = card.querySelector('.skin-price');
+    const btn = card.querySelector('.skin-action');
+    const fromSkin = wep.forSkin ? skinById(wep.forSkin) : null;
+
+    card.classList.toggle('equipped', equipped);
+    if (owned) {
+      priceEl.className = 'skin-price owned';
+      if (fromSkin && !Profile.weapons.includes(wep.id)) {
+        priceEl.textContent = 'COMES WITH ' + fromSkin.name;
+      } else {
+        priceEl.textContent = equipped ? 'EQUIPPED' : 'OWNED';
+      }
+    } else {
+      priceEl.className = 'skin-price' + (Profile.coins < wep.price ? ' too-much' : '');
+      if (fromSkin) {
+        priceEl.textContent = 'BUY ' + fromSkin.name;
+      } else {
+        priceEl.textContent = wep.price + ' COINS';
+      }
+    }
+
+    btn.classList.remove('secondary');
+    if (equipped) {
+      btn.textContent = 'EQUIPPED';
+      btn.disabled = true;
+    } else if (owned) {
+      btn.textContent = 'HOLD';
+      btn.disabled = false;
+    } else if (fromSkin) {
+      // only sold as part of its knight skin
+      btn.textContent = 'SKIN ONLY';
+      btn.disabled = true;
+      btn.classList.add('secondary');
+    } else if (Profile.coins >= wep.price) {
+      btn.textContent = 'BUY';
+      btn.disabled = false;
+    } else {
+      btn.textContent = 'NEED ' + (wep.price - Profile.coins) + ' MORE';
+      btn.disabled = true;
+      btn.classList.add('secondary');
+    }
+  }
 }
 
 function onSkinAction(id) {
@@ -1714,12 +1917,27 @@ function onSkinAction(id) {
   refreshCoinHud();
 }
 
+function onWeaponAction(id) {
+  const wep = weaponById(id);
+  if (Profile.ownsWeapon(wep.id)) {
+    if (Profile.equipWeapon(wep.id)) {
+      SFX.heal();
+      refreshCoinHud();
+    }
+  } else if (Profile.buyWeapon(wep.id)) {
+    SFX.unlock();
+    refreshCoinHud();
+  }
+  refreshShop();
+}
+
 // Equip immediately, even in the middle of a run.
 function applySkinNow() {
   if (Game.player) Game.player.skin = Profile.equipped();
 }
 
-// Wipe the wallet and every unlocked skin, then start from Knight Blue.
+// Wipe the wallet and every unlocked skin + weapon, then start from
+// Knight Blue with the starter staff.
 function resetSkins() {
   Profile.reset();
   applySkinNow();
@@ -1817,9 +2035,30 @@ function init() {
   document.getElementById('btn-play').addEventListener('click', startGame);
   document.getElementById('btn-shop').addEventListener('click', () => {
     showScreen('shop');
-    refreshShop();
+    showShopPage(0);
   });
   document.getElementById('btn-shop-back').addEventListener('click', () => showScreen('menu'));
+  // flip between the knight page and the weapon page
+  document.getElementById('btn-page-prev').addEventListener('click', () => {
+    showShopPage(Shop.page - 1);
+  });
+  document.getElementById('btn-page-next').addEventListener('click', () => {
+    showShopPage(Shop.page + 1);
+  });
+  document.getElementById('btn-page-weapons').addEventListener('click', () => {
+    showShopPage(Shop.page === 0 ? 1 : 0);
+  });
+
+  // scrolling the shop with the mouse wheel / on a phone: keep the
+  // up/down arrows in sync with what is visible
+  const shopSheet = document.getElementById('shop-scroll');
+  if (shopSheet) shopSheet.addEventListener('scroll', updateShopScrollButtons, { passive: true });
+  document.getElementById('btn-scroll-up').addEventListener('click', () => scrollShop(-1));
+  document.getElementById('btn-scroll-down').addEventListener('click', () => scrollShop(1));
+  window.addEventListener('resize', updateShopScrollButtons);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', updateShopScrollButtons);
+  }
 
   // secret chamber: take the crown or step back into the level
   document.getElementById('btn-crown-take').addEventListener('click', takeCrown);

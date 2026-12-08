@@ -789,6 +789,10 @@ const LEVELS = [
     limitedAmmo: 15,   // Sir Nova carries 15 bolts here (they recharge)
     boss: { x: 1350, y: 470 },
     blueCoin: { x: 185, y: 520 },
+    // SECRET: a hidden portal above the blue coin. A single jump from the
+    // coin pedestal reaches y~374; only a DOUBLE JUMP gets to ~245, so
+    // this 250..340 doorway can only be touched by the Golden King.
+    secretPortal: { x: 157, y: 250, w: 56, h: 90 },
     platforms: [
       { x: 0,    y: 620, w: 1800, h: 100, type: 'grass' },
       { x: 140,  y: 580, w: 90,   h: 40,  type: 'stone' },  // coin pedestal

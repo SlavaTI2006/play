@@ -26,6 +26,8 @@ const Game = {
   projectiles: [],
   coins: [],
   particles: [],
+  floaters: [],  // rising text like "-1 COIN"
+  novaFlash: 0,  // screen flash from the crimson nova
   cameraX: 0,
   coinCount: 0,
   time: 0,
@@ -57,6 +59,7 @@ const screens = {
   menu: document.getElementById('menu-screen'),
   howto: document.getElementById('howto-screen'),
   shop: document.getElementById('shop-screen'),
+  secret: document.getElementById('secret-screen'),
   gameover: document.getElementById('gameover-screen'),
   victory: document.getElementById('victory-screen'),
 };
@@ -103,9 +106,15 @@ function resetLevel() {
     : null;
   Game.hazards = [];
   Game.ammo = LEVEL.limitedAmmo !== undefined ? LEVEL.limitedAmmo : null;
+  // the hidden doorway above the blue coin (only in the boss level, and
+  // it disappears from the world once the crown has been found)
+  Game.secretPortal = LEVEL.secretPortal ? { ...LEVEL.secretPortal } : null;
+  Game.secretCooldown = 0;
   Game.coins = LEVEL.coins.map((c) => ({ x: c.x, y: c.y, collected: false }));
   Game.projectiles = [];
   Game.particles = [];
+  Game.floaters = [];
+  Game.novaFlash = 0;
   Game.coinCount = 0;
   Game.cameraX = 0;
 }
@@ -144,6 +153,76 @@ function gameOver() {
     '#7fb2ff', 18, 260
   );
   showScreen('gameover');
+}
+
+// ---------------- the secret chamber ----------------
+
+// The hidden doorway floats above the blue coin. Touching it (only a
+// double jump reaches that high) opens the secret chamber overlay.
+function secretPortalUnlocked() {
+  return !!Game.secretPortal && !Profile.owns('crown');
+}
+
+function enterSecretChamber() {
+  Game.state = 'secret';
+  Game.secretCooldown = 1.0;
+  SFX.unlock();
+  const sp = Game.secretPortal;
+  spawnBurst(sp.x + sp.w / 2, sp.y + sp.h / 2, '#fff3b0', 26, 260);
+  drawCrownPreview();
+  showScreen('secret');
+}
+
+// The crown overlay: a golden knight portrait drawn on its own canvas.
+function drawCrownPreview() {
+  const box = document.getElementById('crown-preview');
+  if (!box) return;
+  const c = box.getContext('2d');
+  const W = box.width;
+  const H = box.height;
+  c.clearRect(0, 0, W, H);
+  drawSkinPreview(box, skinById('crown'));
+
+  // a sparkling crown above the knight's helmet
+  c.save();
+  c.translate(W / 2, H * 0.26);
+  c.fillStyle = '#ffd23f';
+  c.strokeStyle = '#8a5a00';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(-34, 8); c.lineTo(-34, -14); c.lineTo(-17, -2);
+  c.lineTo(0, -24); c.lineTo(17, -2); c.lineTo(34, -14); c.lineTo(34, 8);
+  c.closePath();
+  c.fill(); c.stroke();
+  c.fillStyle = '#ff5a4e';
+  c.beginPath(); c.arc(0, -1, 4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#3fb0ff';
+  c.beginPath(); c.arc(-18, 0, 3, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(18, 0, 3, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
+function takeCrown() {
+  Profile.grant('crown');
+  applySkinNow();
+  refreshShop();
+  refreshCoinHud();
+  SFX.victory();
+  Game.state = 'playing';
+  hideScreens();
+  const p = Game.player;
+  spawnBurst(p.centerX, p.centerY, '#fff3b0', 34, 300, true);
+  drawFloatText('CROWN OF POWER!', p.centerX, p.y - 40, '#ffe27a');
+  // the doorway closes behind him - this can only be found once
+  Game.secretPortal = null;
+}
+
+function leaveSecretChamber() {
+  Game.state = 'playing';
+  // grace period so the doorway does not instantly re-open while the
+  // knight is still falling out of it
+  Game.secretCooldown = 1.2;
+  hideScreens();
 }
 
 // Stepping into the magic portal takes Sir Nova to the next level.
@@ -185,8 +264,11 @@ function update(dt) {
   updateHazards(dt);
   updateProjectiles(dt);
   updateParticles(dt);
+  updateFloaters(dt);
+  updateNovaFlash(dt);
   checkCollisions();
   updateCamera(dt);
+  Game.secretCooldown = Math.max(0, Game.secretCooldown - dt);
 }
 
 // A moving platform glides back and forth along a horizontal rail.
@@ -474,6 +556,55 @@ function updateParticles(dt) {
   Game.particles = Game.particles.filter((pt) => pt.life > 0);
 }
 
+// EVERY slime on the level takes a hit. This one is fired by the CRIMSON
+// skin. Safe to call when the array is empty.
+function novaAllSlimes() {
+  let killed = 0;
+  for (const e of Game.enemies) {
+    if (e.dead) continue;
+    e.takeHit();
+    spawnBurst(e.x + e.w / 2, e.y + e.h / 2, '#ff6b5e', 10, 220);
+    if (e.dead) { killed++; SFX.enemyDie(); }
+  }
+  Game.novaFlash = 0.35;
+  SFX.bossFire();
+  if (Game.player) drawFloatText('SLIME NOVA!', Game.player.centerX, Game.player.y - 30, '#ff8a7a');
+  if (killed > 0) {
+    Profile.addCoins(killed); // each slime that pops drops a coin
+    refreshCoinHud();
+  }
+}
+function drawFloatText(text, x, y, color) {
+  Game.floaters.push({ text, x, y, color, life: 1.0, maxLife: 1.0 });
+}
+
+function updateFloaters(dt) {
+  for (const f of Game.floaters) {
+    f.y -= 42 * dt;
+    f.life -= dt;
+  }
+  Game.floaters = Game.floaters.filter((f) => f.life > 0);
+}
+
+function updateNovaFlash(dt) {
+  Game.novaFlash = Math.max(0, Game.novaFlash - dt);
+}
+
+function drawFloaters() {
+  ctx.font = 'bold 18px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const f of Game.floaters) {
+    ctx.globalAlpha = Math.min(1, (f.life / f.maxLife) * 1.6);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(20, 15, 40, 0.85)';
+    ctx.fillStyle = f.color;
+    ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
 function updateCamera(dt) {
   // keep Sir Nova near the center, clamped to the level edges
   const target = clamp(Game.player.centerX - VIEW_W / 2, 0, LEVEL.WORLD_WIDTH - VIEW_W);
@@ -504,6 +635,9 @@ function checkCollisions() {
         SFX.enemyDie();
         spawnBurst(hit.x + hit.w / 2, hit.y + hit.h / 2, '#ff9d47', 18, 260);
       }
+      // CRIMSON GUARD: 5% chance this bolt blasts every slime on the level
+      const skin = p.skin || SKINS[0];
+      if (skin.novaChance && Math.random() < skin.novaChance) novaAllSlimes();
       continue;
     }
 
@@ -582,6 +716,17 @@ function checkCollisions() {
     }
   }
 
+  // the hidden doorway above the blue coin: only a double jump reaches
+  // it, and it is gone forever once the crown has been taken
+  if (Game.state === 'playing' && Game.secretCooldown <= 0 &&
+      secretPortalUnlocked()) {
+    const sp = Game.secretPortal;
+    if (rectsOverlap(p.rect, { x: sp.x, y: sp.y, w: sp.w, h: sp.h })) {
+      enterSecretChamber();
+      return;
+    }
+  }
+
   // the blue coin: guarded while the boss lives, and taking it ends
   // the level - this is what the Obsidian King does not want!
   const bc = Game.blueCoin;
@@ -607,12 +752,40 @@ function checkCollisions() {
 function damagePlayer(amount, knockDir) {
   const p = Game.player;
   if (p.invuln > 0) return;
+
+  const skin = p.skin || SKINS[0];
+
+  // OBSIDIAN KNIGHT: 30% chance the hit glances off completely
+  if (skin.dodgeChance && Math.random() < skin.dodgeChance) {
+    p.invuln = 0.5;
+    SFX.heal();
+    spawnBurst(p.centerX, p.centerY, '#c9a0ff', 14, 220);
+    drawFloatText('DODGED!', p.centerX, p.y - 30, '#d9c2ff');
+    return;
+  }
+
   p.health -= amount;
   p.invuln = 1.2;
   p.vx = knockDir * 260;
   p.vy = -320;
   SFX.hurt();
   spawnBurst(p.centerX, p.centerY, '#ff6b6b', 10, 200);
+
+  // getting hurt costs money: one coin per hit
+  if (Profile.coins > 0) {
+    Profile.loseCoins(1);
+    drawFloatText('-1 COIN', p.centerX, p.y - 30, '#ff9d9d');
+    refreshCoinHud();
+  }
+
+  // EMERALD RANGER: 10% chance to regain a heart after being hurt
+  if (skin.healChance && Math.random() < skin.healChance && p.health < p.maxHealth) {
+    p.health += 1;
+    SFX.heal();
+    spawnBurst(p.centerX, p.centerY - 10, '#7ee85a', 12, 180);
+    drawFloatText('+1 HEART', p.centerX, p.y - 52, '#bfe08f');
+  }
+
   if (p.health <= 0) gameOver();
 }
 
@@ -659,13 +832,21 @@ function render() {
   for (const hs of Game.healSlimes) hs.draw(ctx, Game.time);
   if (Game.boss && !Game.boss.dead) Game.boss.draw(ctx, Game.time);
   drawHazards();
+  drawSecretPortal();
   drawBlueCoin();
   for (const pr of Game.projectiles) pr.draw(ctx);
   Game.player.draw(ctx);
   drawParticles();
+  drawFloaters();
   ctx.restore();
 
   drawUI();
+
+  // crimson nova: a red flash over the whole scene
+  if (Game.novaFlash > 0) {
+    ctx.fillStyle = 'rgba(255, 90, 80, ' + Math.min(0.45, Game.novaFlash) + ')';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
 }
 
 function drawSky() {
@@ -982,6 +1163,49 @@ function drawPortal() {
   ctx.fillStyle = labelColor;
   ctx.strokeText(label, cx, pt.y - 18 + bobY);
   ctx.fillText(label, cx, pt.y - 18 + bobY);
+}
+
+// The secret doorway above the blue coin. It is deliberately subtle:
+// a shimmering slit of light that is easy to miss from the ground.
+function drawSecretPortal() {
+  if (!secretPortalUnlocked() || Game.secretCooldown > 0.75) return;
+  const sp = Game.secretPortal;
+  const cx = sp.x + sp.w / 2;
+  const cy = sp.y + sp.h / 2;
+  const t = Game.time;
+  const pulse = 0.55 + Math.sin(t * 2.3) * 0.2;
+
+  ctx.save();
+  // soft golden glow
+  ctx.shadowColor = 'rgba(255, 226, 122, 0.9)';
+  ctx.shadowBlur = 24;
+  const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, sp.w * 0.85);
+  g.addColorStop(0, 'rgba(255, 248, 216, ' + pulse + ')');
+  g.addColorStop(0.55, 'rgba(255, 210, 63, ' + pulse * 0.5 + ')');
+  g.addColorStop(1, 'rgba(255, 200, 60, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, sp.w / 2, sp.h / 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // thin vertical slit, like a crack in the air
+  ctx.shadowBlur = 10;
+  ctx.strokeStyle = 'rgba(255, 250, 225, ' + (0.6 + pulse * 0.3) + ')';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx, sp.y + 4);
+  ctx.lineTo(cx + Math.sin(t * 3) * 2, sp.y + sp.h - 4);
+  ctx.stroke();
+  ctx.restore();
+
+  // two rising sparkles
+  for (let i = 0; i < 2; i++) {
+    const ph = (t * 0.7 + i * 0.5) % 1;
+    ctx.fillStyle = 'rgba(255, 243, 176, ' + (1 - ph) + ')';
+    ctx.beginPath();
+    ctx.arc(cx + Math.sin(t * 2 + i * 3) * 10, sp.y + sp.h - ph * sp.h, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 // Obsidian walls the boss calls down from the sky.
@@ -1396,11 +1620,13 @@ function beginRoundRectC(c, x, y, w, h, r) {
   c.roundRect(x, y, w, h, r);
 }
 
-// Build one card per skin, once.
+// Build one card per skin, once. Hidden skins (the secret crown) are
+// never listed here, so the shop cannot reveal them.
 function buildShop() {
   const grid = document.getElementById('skin-grid');
   grid.innerHTML = '';
   for (const sk of SKINS) {
+    if (sk.hidden) continue;
     const card = document.createElement('div');
     card.className = 'skin-card';
     card.dataset.skin = sk.id;
@@ -1418,11 +1644,16 @@ function buildShop() {
     const price = document.createElement('div');
     price.className = 'skin-price';
 
+    // what this skin does for you
+    const perk = document.createElement('div');
+    perk.className = 'skin-perk';
+    perk.textContent = sk.perk || '';
+
     const action = document.createElement('button');
     action.className = 'menu-button skin-action';
     action.addEventListener('click', () => onSkinAction(sk.id));
 
-    card.append(cv, name, price, action);
+    card.append(cv, name, perk, price, action);
     grid.appendChild(card);
   }
   refreshShop();
@@ -1486,6 +1717,17 @@ function onSkinAction(id) {
 // Equip immediately, even in the middle of a run.
 function applySkinNow() {
   if (Game.player) Game.player.skin = Profile.equipped();
+}
+
+// Wipe the wallet and every unlocked skin, then start from Knight Blue.
+function resetSkins() {
+  Profile.reset();
+  applySkinNow();
+  refreshShop();
+  refreshCoinHud();
+  SFX.hurt();
+  const confirmEl = document.getElementById('reset-confirm');
+  if (confirmEl) confirmEl.classList.add('hidden');
 }
 
 // Small "bank" line under the level select on the main menu.
@@ -1578,6 +1820,20 @@ function init() {
     refreshShop();
   });
   document.getElementById('btn-shop-back').addEventListener('click', () => showScreen('menu'));
+
+  // secret chamber: take the crown or step back into the level
+  document.getElementById('btn-crown-take').addEventListener('click', takeCrown);
+  document.getElementById('btn-crown-leave').addEventListener('click', leaveSecretChamber);
+
+  // reset asks once before wiping anything
+  const confirmEl = document.getElementById('reset-confirm');
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    confirmEl.classList.toggle('hidden');
+  });
+  document.getElementById('btn-reset-no').addEventListener('click', () => {
+    confirmEl.classList.add('hidden');
+  });
+  document.getElementById('btn-reset-yes').addEventListener('click', resetSkins);
   document.getElementById('btn-howto').addEventListener('click', () => showScreen('howto'));
   document.getElementById('btn-back').addEventListener('click', () => showScreen('menu'));
   document.getElementById('btn-restart').addEventListener('click', retryLevel);

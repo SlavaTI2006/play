@@ -20,7 +20,7 @@ const SKINS = [
     armorTop: '#5b95f5', armorBottom: '#2b5fc0', outline: '#1c3f8f',
     helmet: '#4f8ef7', visor: '#12244d', belt: '#d9a441',
     emblem: '#bfe0ff', arms: '#274b8f', muzzle: '#59c2ff',
-    plume: '#ff5a4e', plumeEdge: '#c23a30',a
+    plume: '#ff5a4e', plumeEdge: '#c23a30',
     perk: 'Collect coins, dodge slimes, stay alive.',
   },
   {
@@ -55,6 +55,17 @@ const SKINS = [
     plume: '#ff5a4e', plumeEdge: '#c23a30',
     doubleJump: true, perk: 'Double jump! Press jump again in mid-air.',
   },
+  // The secret reward: every power at once. Hidden from the shop and
+  // only obtainable by finding the crown in the secret chamber.
+  {
+    id: 'crown', name: 'CROWN OF POWER', price: null, hidden: true,
+    armorTop: '#fff6c9', armorBottom: '#e8b52f', outline: '#8a5a00',
+    helmet: '#ffe27a', visor: '#5a3b00', belt: '#ffffff',
+    emblem: '#ffffff', arms: '#b8860b', muzzle: '#ffffff',
+    plume: '#ffffff', plumeEdge: '#c9c9d8',
+    doubleJump: true, healChance: 0.10, dodgeChance: 0.30, novaChance: 0.05,
+    perk: 'ALL POWERS AT ONCE. Found in the secret chamber.',
+  },
 ];
 
 function skinById(id) {
@@ -62,39 +73,129 @@ function skinById(id) {
 }
 
 // ---------------- weapon skins ----------------
-// Each knight skin has a matching staff look + bolt tint. They are
-// unlocked together with the skin, so there is nothing extra to buy.
+// Every weapon is its own SHAPE as well as its own colours, and they
+// live on page 2 of the shop.
+//
+// Combat stats: big heavy weapons hit hard but fire slowly; small
+// weapons fire fast for a little damage.
+//   damage    hp removed per bolt (normal slime 2, tank 3, boss 12)
+//   cooldown  seconds between shots
+//   speed     bolt flight speed (px/s)
+//   size      drawn length of the bolt
+//   knock     px a slime is shoved along its patrol path
+//
+// Shapes (see drawWeapon in player.js):
+//   staff    tall magic staff, prongs + gem
+//   scepter  short chunky bronze mace
+//   wisp     little twig with a floating mote - tiny and very quick
+//   orb      long rod holding a floating sphere of void
+//   blade    magic sword, heavy hitter
+//   crown    golden staff crowned with a sun
+//   hammer   war hammer, the biggest damage in the game
+//   trident  three-pronged spear with a gem core
+//   axe      crescent battle axe on a long haft
+//   wand     short crescent-tipped wand, quick and cheap
+//
+// A weapon is unlocked by buying it with coins; the weapons that match
+// a knight skin are free once you own that skin.
 
 const WEAPONS = [
   {
-    id: 'arcane', name: 'ARCANE STAFF', forSkin: 'knight',
+    id: 'arcane', name: 'ARCANE STAFF', shape: 'staff', forSkin: 'knight', price: 0,
     wood: '#6e4a20', woodEdge: '#3f2a10', metal: '#c9c9d8', metalEdge: '#6b6b80',
     gem: '#3fb0ff', glow: '90, 190, 255', bolt: '#7fd0ff', boltHead: '#ffffff',
+    damage: 1, cooldown: 0.28, speed: 720, size: 24, knock: 0,
+    perk: 'Starter staff. Balanced in every way.',
   },
   {
-    id: 'ember', name: 'EMBER SCEPTRE', forSkin: 'crimson',
+    id: 'ember', name: 'EMBER SCEPTRE', shape: 'scepter', forSkin: 'crimson', price: 40,
     wood: '#7a2a1a', woodEdge: '#3d100a', metal: '#ffb35c', metalEdge: '#b57320',
     gem: '#ff6b3c', glow: '255, 130, 60', bolt: '#ffb35c', boltHead: '#fff3c0',
+    damage: 2, cooldown: 0.5, speed: 640, size: 34, knock: 30,
+    perk: 'Heavy bronze mace. 2 damage, slow shots.',
   },
   {
-    id: 'thorn', name: 'THORN BRANCH', forSkin: 'emerald',
+    id: 'wisp', name: 'WISP TWIG', shape: 'wisp', forSkin: 'emerald', price: 40,
     wood: '#4f7a2a', woodEdge: '#2a4415', metal: '#c9a04a', metalEdge: '#7c6420',
     gem: '#a8ff8f', glow: '150, 240, 120', bolt: '#a8ff8f', boltHead: '#f0ffe0',
+    damage: 1, cooldown: 0.15, speed: 860, size: 18, knock: 0,
+    perk: 'Tiny twig. Fast little bolts.',
   },
   {
-    id: 'void', name: 'VOID ROD', forSkin: 'obsidian',
+    id: 'void', name: 'VOID ROD', shape: 'orb', forSkin: 'obsidian', price: 110,
     wood: '#2a2040', woodEdge: '#120b22', metal: '#a86ee8', metalEdge: '#5a2ea6',
     gem: '#c9a0ff', glow: '180, 140, 255', bolt: '#c9a0ff', boltHead: '#f3e6ff',
+    damage: 2, cooldown: 0.34, speed: 760, size: 28, knock: 10,
+    perk: 'Floating void orb. 2 damage, steady rate.',
   },
   {
-    id: 'sun', name: 'SUN SCEPTRE', forSkin: 'golden',
+    id: 'blade', name: 'RUNEBLADE', shape: 'blade', price: 120,
+    wood: '#3c2a1a', woodEdge: '#1e140b', metal: '#dfe8ff', metalEdge: '#8d9abf',
+    gem: '#7fe9ff', glow: '120, 210, 255', bolt: '#9fe0ff', boltHead: '#ffffff',
+    damage: 3, cooldown: 0.62, speed: 900, size: 40, knock: 40,
+    perk: 'Magic sword. 3 damage, slow swing.',
+  },
+  {
+    id: 'sun', name: 'SUN SCEPTRE', shape: 'crown', forSkin: 'golden', price: 180,
     wood: '#8a5a00', woodEdge: '#4a2e00', metal: '#ffe27a', metalEdge: '#b8860b',
     gem: '#fff3b0', glow: '255, 230, 140', bolt: '#ffe27a', boltHead: '#ffffff',
+    damage: 2, cooldown: 0.26, speed: 840, size: 26, knock: 10,
+    perk: 'Sun-crowned staff. 2 damage, fast.',
+  },
+  {
+    id: 'hammer', name: 'IRON HAMMER', shape: 'hammer', price: 200,
+    wood: '#5a3a1c', woodEdge: '#2a1a0a', metal: '#9aa3b0', metalEdge: '#4a515c',
+    gem: '#ffb35c', glow: '255, 170, 90', bolt: '#ffcf8a', boltHead: '#fff6d8',
+    damage: 4, cooldown: 0.85, speed: 520, size: 46, knock: 70,
+    perk: 'War hammer. 4 damage, very slow.',
+  },
+  {
+    id: 'trident', name: 'TIDAL TRIDENT', shape: 'trident', price: 160,
+    wood: '#1f4a6e', woodEdge: '#0c2436', metal: '#8fe8ff', metalEdge: '#2f7fa8',
+    gem: '#3ff0ff', glow: '100, 230, 255', bolt: '#8ff4ff', boltHead: '#ffffff',
+    damage: 2, cooldown: 0.4, speed: 780, size: 30, knock: 20,
+    perk: 'Three prongs. 2 damage, middling speed.',
+  },
+  {
+    id: 'axe', name: 'CRESCENT AXE', shape: 'axe', price: 170,
+    wood: '#6a4a24', woodEdge: '#33210f', metal: '#d9d2c4', metalEdge: '#7a705f',
+    gem: '#ff7a5c', glow: '255, 140, 100', bolt: '#ffa07a', boltHead: '#fff0e0',
+    damage: 3, cooldown: 0.55, speed: 700, size: 36, knock: 50,
+    perk: 'Crescent blade. 3 damage, slower swings.',
+  },
+  {
+    id: 'wand', name: 'SPARK WAND', shape: 'wand', price: 80,
+    wood: '#4a3f66', woodEdge: '#221c33', metal: '#ffe9a8', metalEdge: '#b8963f',
+    gem: '#fff3a0', glow: '255, 240, 150', bolt: '#fff3a0', boltHead: '#ffffff',
+    damage: 1, cooldown: 0.12, speed: 900, size: 16, knock: 0,
+    perk: 'Little wand. Tiny bolts, super fast.',
+  },
+  {
+    // the crown's own weapon - never sold, granted with the crown
+    id: 'radiant', name: 'RADIANT SCEPTRE', shape: 'crown', forSkin: 'crown',
+    price: null, hidden: true,
+    wood: '#b8860b', woodEdge: '#5a3b00', metal: '#fff3b0', metalEdge: '#b8860b',
+    gem: '#ffffff', glow: '255, 250, 210', bolt: '#fff3c0', boltHead: '#ffffff',
+    damage: 2, cooldown: 0.22, speed: 860, size: 28, knock: 20,
+    perk: 'The crown\'s own sceptre. Fast and strong.',
   },
 ];
 
+// The weapon that comes with a knight skin.
 function weaponForSkin(skinId) {
   return WEAPONS.find((w) => w.forSkin === skinId) || WEAPONS[0];
+}
+
+function weaponById(id) {
+  return WEAPONS.find((w) => w.id === id) || WEAPONS[0];
+}
+
+// The weapon actually in Sir Nova's hands right now.
+function equippedWeapon() {
+  if (typeof Profile === 'undefined') return WEAPONS[0];
+  const w = weaponById(Profile.weapon);
+  if (Profile.ownsWeapon(w.id)) return w;
+  return weaponForSkin(Profile.skin);
 }
 
 // ---------------- profile (wallet + owned skins, persisted) ----------------
@@ -104,6 +205,8 @@ const Profile = {
   coins: 0,
   owned: ['knight'],
   skin: 'knight',
+  weapons: [],      // weapon ids bought outright
+  weapon: 'arcane', // the weapon chosen in the shop
 
   load() {
     try {
@@ -117,12 +220,18 @@ const Profile = {
             .filter((s) => s.price === 0 || data.owned.includes(s.id))
             .map((s) => s.id);
         }
-        if (skinById(data.skin).id === data.skin) this.skin = data.skin;
+        if (Array.isArray(data.weapons)) {
+          this.weapons = WEAPONS
+            .filter((w) => data.weapons.includes(w.id))
+            .map((w) => w.id);
+        }
+        if (weaponById(data.weapon).id === data.weapon) this.weapon = data.weapon;
       }
     } catch (e) {
       // private mode / broken storage: just play with the defaults
     }
     if (!this.owned.includes(this.skin)) this.skin = SKINS[0].id;
+    if (!this.ownsWeapon(this.weapon)) this.weapon = weaponForSkin(this.skin).id;
   },
 
   save() {
@@ -131,6 +240,8 @@ const Profile = {
         coins: this.coins,
         owned: this.owned,
         skin: this.skin,
+        weapons: this.weapons,
+        weapon: this.weapon,
       }));
     } catch (e) { /* storage full or blocked - progress stays for this session */ }
   },
@@ -148,13 +259,56 @@ const Profile = {
 
   owns(id) { return this.owned.includes(id); },
 
+  // A weapon is yours if you bought it, or if it is the weapon that
+  // comes with a knight skin you already own.
+  ownsWeapon(id) {
+    const w = weaponById(id);
+    if (this.weapons.includes(w.id)) return true;
+    if (w.forSkin) return this.owns(w.forSkin);
+    return false;
+  },
+
   // returns true when the purchase went through
   buy(id) {
     const sk = skinById(id);
-    if (this.owns(sk.id) || this.coins < sk.price) return false;
+    // hidden skins (the crown) are never sold - they are found
+    if (sk.hidden || this.owns(sk.id) || this.coins < sk.price) return false;
     this.coins -= sk.price;
     this.owned.push(sk.id);
     this.skin = sk.id;   // buying also equips it
+    // the matching weapon comes with the skin
+    const w = weaponForSkin(sk.id);
+    if (w && w.forSkin === sk.id) this.weapon = w.id;
+    this.save();
+    return true;
+  },
+
+  // Buy a weapon outright (weapons that come with a skin cannot be bought).
+  buyWeapon(id) {
+    const w = weaponById(id);
+    if (w.hidden || w.forSkin || this.ownsWeapon(w.id)) return false;
+    if (this.coins < w.price) return false;
+    this.coins -= w.price;
+    this.weapons.push(w.id);
+    this.weapon = w.id;  // buying also equips it
+    this.save();
+    return true;
+  },
+
+  equipWeapon(id) {
+    if (!this.ownsWeapon(id)) return false;
+    this.weapon = weaponById(id).id;
+    this.save();
+    return true;
+  },
+
+  // Award a secret skin (no price, never in the shop) and equip it.
+  grant(id) {
+    const sk = skinById(id);
+    if (!this.owns(sk.id)) this.owned.push(sk.id);
+    this.skin = sk.id;
+    const w = weaponForSkin(sk.id);
+    if (w && w.forSkin === sk.id) this.weapon = w.id;
     this.save();
     return true;
   },
@@ -162,17 +316,23 @@ const Profile = {
   equip(id) {
     if (!this.owns(id)) return false;
     this.skin = id;
+    // switching knight also brings its own weapon along, unless a
+    // weapon was chosen by hand and is still owned
+    if (!this.ownsWeapon(this.weapon)) this.weapon = weaponForSkin(id).id;
     this.save();
     return true;
   },
 
   equipped() { return skinById(this.skin); },
+  weaponNow() { return weaponById(this.weapon); },
 
-  // Wipe money and unlocked skins, back to the free Knight Blue.
+  // Wipe money and unlocked skins/weapons, back to the free Knight Blue.
   reset() {
     this.coins = 0;
     this.owned = [SKINS[0].id];
     this.skin = SKINS[0].id;
+    this.weapons = [];
+    this.weapon = WEAPONS[0].id;
     this.save();
   },
 };

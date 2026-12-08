@@ -432,6 +432,136 @@ body {
 
 /* ========================= SKIN SHOP ========================= */
 
+/* The shop is packed tighter than the other menus: a compact top bar,
+   then a scrolling sheet of cards. The sheet scrolls, so both pages
+   work on a short phone screen too. */
+.shop-screen {
+  gap: 0.9cqw;
+  justify-content: flex-start;
+  padding: 1.2cqw 0 0;
+}
+
+.shop-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.7cqw;
+  flex: 0 0 auto;
+}
+
+.shop-title {
+  font-size: 2.3cqw;
+  font-weight: 900;
+  letter-spacing: 4px;
+  background: linear-gradient(#fff3b0, #ffd75e 45%, #e8952a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 #7c4a12);
+}
+
+/* -- the page flipper: arrows + page label + a WEAPONS shortcut -- */
+.shop-pager {
+  display: flex;
+  align-items: center;
+  gap: 0.45cqw;
+}
+
+.pager-button {
+  width: 2.5cqw;
+  height: 2.5cqw;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  font-size: 1.1cqw;
+  color: #0c2a5e;
+  background: linear-gradient(#9cc3ff, #4b7dd8);
+  border: 2px solid #274f92;
+  border-radius: 50%;
+  box-shadow: 0 3px 0 #274f92;
+  cursor: pointer;
+}
+
+.pager-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #274f92; }
+
+.pager-tab {
+  padding: 0.5cqw 1.1cqw;
+  font-family: inherit;
+  font-size: 1cqw;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #5a3b00;
+  background: linear-gradient(#ffe27a, #f0a52a);
+  border: 2px solid #8a5a00;
+  border-radius: 999px;
+  box-shadow: 0 3px 0 #8a5a00;
+  cursor: pointer;
+}
+
+.pager-tab:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a5a00; }
+
+/* the scrolling sheet: cards + hint + buttons live inside it */
+.shop-scroll {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8cqw;
+  padding: 0.2cqw 0 1.4cqw;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(160, 190, 255, 0.55) transparent;
+}
+
+.shop-scroll::-webkit-scrollbar { width: 0.7cqw; }
+.shop-scroll::-webkit-scrollbar-thumb {
+  background: rgba(160, 190, 255, 0.55);
+  border-radius: 999px;
+}
+.shop-scroll::-webkit-scrollbar-track { background: transparent; }
+
+/* big phone scroll arrows, stacked at the bottom-right of the shop */
+.shop-scroll-buttons {
+  position: absolute;
+  right: 1.2cqw;
+  bottom: 1.2cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6cqw;
+  z-index: 5;
+}
+
+.scroll-button {
+  width: 4.2cqw;
+  height: 4.2cqw;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  font-size: 1.5cqw;
+  color: #0c2a5e;
+  background: linear-gradient(#cfe2ff, #7aa5e8);
+  border: 2px solid #274f92;
+  border-radius: 50%;
+  box-shadow: 0 3px 0 #274f92;
+  cursor: pointer;
+  opacity: 0.92;
+}
+
+.scroll-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #274f92; }
+
+.shop-scroll-buttons .scroll-button.hidden { display: none; }
+
 .shop-wallet {
   margin: 0;
   display: inline-flex;
@@ -584,6 +714,55 @@ body {
   margin: 0;
   color: #bfe08f;
   font-size: 1.25cqw;
+}
+
+/* ---- page 2: weapons ---- */
+
+.shop-page-label {
+  margin: 0;
+  color: #c9d8ff;
+  font-size: 1.15cqw;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.weapon-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+.weapon-card { gap: 0.35cqw; }
+
+.skin-preview.weapon-preview {
+  aspect-ratio: 4 / 3;
+  height: auto;
+}
+
+.weapon-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25cqw 0.6cqw;
+  font-size: 0.85cqw;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.ws-dmg { color: #ff9d7a; }
+.ws-rate { color: #9fd8ff; }
+.ws-dps { color: #c9a0ff; }
+
+.weapon-card .skin-perk { min-height: 3.6cqw; }
+
+.menu-button.page-button {
+  min-width: 0;
+  padding: 0.7cqw 1.4cqw;
+  font-size: 1.1cqw;
+  letter-spacing: 1px;
+}
+
+@media (orientation: portrait) {
+  .weapon-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); width: 92cqw; }
+  .weapon-stats { font-size: 1.4cqw; }
+  .shop-page-label { font-size: 1.9cqw; }
+  .menu-button.page-button { font-size: 1.6cqw; }
 }
 
 @media (orientation: portrait) {

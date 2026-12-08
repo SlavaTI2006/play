@@ -99,7 +99,30 @@
         <p class="shop-wallet">YOUR COINS: <span id="shop-coins">0</span></p>
         <div class="skin-grid" id="skin-grid"></div>
         <p class="shop-hint">Collect coins in levels to earn money &mdash; each coin is worth 1.</p>
-        <button id="btn-shop-back" class="menu-button secondary">BACK</button>
+        <div class="shop-buttons">
+          <button id="btn-shop-back" class="menu-button secondary">BACK</button>
+          <button id="btn-reset" class="menu-button reset-button">RESET SKINS &amp; COINS</button>
+        </div>
+        <p id="reset-confirm" class="reset-confirm hidden">
+          Really wipe all coins and skins?
+          <button id="btn-reset-yes" class="menu-button reset-button small">YES, RESET</button>
+          <button id="btn-reset-no" class="menu-button secondary small">KEEP</button>
+        </p>
+      </div>
+
+      <!-- SECRET CHAMBER: reached through the hidden portal above the
+           blue coin, which only a double jump can touch. The crown skin
+           itself never appears in the shop. -->
+      <div id="secret-screen" class="screen secret-screen hidden">
+        <p class="secret-kicker">A CHAMBER NO ONE ELSE FOUND</p>
+        <h2 class="secret-title">THE CROWN OF POWER</h2>
+        <canvas id="crown-preview" width="240" height="170" class="crown-preview"></canvas>
+        <p class="secret-text">Only a double jump could reach this door, Sir Nova.</p>
+        <p class="secret-perks">DOUBLE JUMP &middot; DODGE 30% &middot; HEAL 10% &middot; SLIME NOVA 5%</p>
+        <div class="menu-buttons">
+          <button id="btn-crown-take" class="menu-button">TAKE THE CROWN</button>
+          <button id="btn-crown-leave" class="menu-button secondary">LEAVE IT</button>
+        </div>
       </div>
 
     </div>
@@ -124,15 +147,15 @@
 
   <!-- Plain scripts (no modules) so the game runs from a double-clicked
        index.html. Load order matters: data -> input -> entities -> main. -->
-  <script src="js/level.js?v=12"></script>
-  <script src="js/input.js?v=12"></script>
-  <script src="js/audio.js?v=12"></script>
-  <script src="js/sfx.js?v=12"></script>
-  <script src="js/projectile.js?v=12"></script>
-  <script src="js/enemy.js?v=12"></script>
-  <script src="js/boss.js?v=12"></script>
-  <script src="js/skins.js?v=12"></script>
-  <script src="js/player.js?v=12"></script>
-  <script src="js/main.js?v=12"></script>
+  <script src="js/level.js?v=15"></script>
+  <script src="js/input.js?v=15"></script>
+  <script src="js/audio.js?v=15"></script>
+  <script src="js/sfx.js?v=15"></script>
+  <script src="js/projectile.js?v=15"></script>
+  <script src="js/enemy.js?v=15"></script>
+  <script src="js/boss.js?v=15"></script>
+  <script src="js/skins.js?v=15"></script>
+  <script src="js/player.js?v=15"></script>
+  <script src="js/main.js?v=15"></script>
 </body>
 </html>

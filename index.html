@@ -93,21 +93,39 @@
         </div>
       </div>
 
-      <!-- SKIN SHOP -->
-      <div id="shop-screen" class="screen hidden">
-        <h2 class="howto-title">SKIN SHOP</h2>
-        <p class="shop-wallet">YOUR COINS: <span id="shop-coins">0</span></p>
-        <div class="skin-grid" id="skin-grid"></div>
-        <p class="shop-hint">Collect coins in levels to earn money &mdash; each coin is worth 1.</p>
-        <div class="shop-buttons">
-          <button id="btn-shop-back" class="menu-button secondary">BACK</button>
-          <button id="btn-reset" class="menu-button reset-button">RESET SKINS &amp; COINS</button>
+      <!-- SKIN SHOP: page 1 is the knight skins, page 2 the weapons.
+           The sheet is packed tight and scrolls if a phone screen is
+           too short; the arrows on the pager flip the page. -->
+      <div id="shop-screen" class="screen shop-screen hidden">
+        <div class="shop-topbar">
+          <div class="shop-title">SKIN SHOP</div>
+          <p class="shop-wallet">YOUR COINS: <span id="shop-coins">0</span></p>
+          <div class="shop-pager">
+            <button id="btn-page-prev" class="pager-button" aria-label="Previous page">&#9664;</button>
+            <span id="shop-page-label" class="shop-page-label">1 / 2 &middot; KNIGHTS</span>
+            <button id="btn-page-next" class="pager-button" aria-label="Next page">&#9654;</button>
+            <button id="btn-page-weapons" class="pager-tab">WEAPONS</button>
+          </div>
         </div>
-        <p id="reset-confirm" class="reset-confirm hidden">
-          Really wipe all coins and skins?
-          <button id="btn-reset-yes" class="menu-button reset-button small">YES, RESET</button>
-          <button id="btn-reset-no" class="menu-button secondary small">KEEP</button>
-        </p>
+        <div class="shop-scroll" id="shop-scroll">
+          <div class="skin-grid" id="skin-grid"></div>
+          <div class="skin-grid weapon-grid hidden" id="weapon-grid"></div>
+          <p class="shop-hint" id="shop-hint">Skins change how Sir Nova looks and what powers he has.</p>
+          <div class="shop-buttons">
+            <button id="btn-shop-back" class="menu-button secondary">BACK</button>
+            <button id="btn-reset" class="menu-button reset-button">RESET SKINS &amp; COINS</button>
+          </div>
+          <p id="reset-confirm" class="reset-confirm hidden">
+            Really wipe all coins and skins?
+            <button id="btn-reset-yes" class="menu-button reset-button small">YES, RESET</button>
+            <button id="btn-reset-no" class="menu-button secondary small">KEEP</button>
+          </p>
+        </div>
+        <!-- big touch scroll arrows for phones -->
+        <div id="shop-scroll-buttons" class="shop-scroll-buttons">
+          <button id="btn-scroll-up" class="scroll-button" aria-label="Scroll up">&#9650;</button>
+          <button id="btn-scroll-down" class="scroll-button" aria-label="Scroll down">&#9660;</button>
+        </div>
       </div>
 
       <!-- SECRET CHAMBER: reached through the hidden portal above the
@@ -147,15 +165,15 @@
 
   <!-- Plain scripts (no modules) so the game runs from a double-clicked
        index.html. Load order matters: data -> input -> entities -> main. -->
-  <script src="js/level.js?v=15"></script>
-  <script src="js/input.js?v=15"></script>
-  <script src="js/audio.js?v=15"></script>
-  <script src="js/sfx.js?v=15"></script>
-  <script src="js/projectile.js?v=15"></script>
-  <script src="js/enemy.js?v=15"></script>
-  <script src="js/boss.js?v=15"></script>
-  <script src="js/skins.js?v=15"></script>
-  <script src="js/player.js?v=15"></script>
-  <script src="js/main.js?v=15"></script>
+  <script src="js/level.js?v=16"></script>
+  <script src="js/input.js?v=16"></script>
+  <script src="js/audio.js?v=16"></script>
+  <script src="js/sfx.js?v=16"></script>
+  <script src="js/projectile.js?v=16"></script>
+  <script src="js/enemy.js?v=16"></script>
+  <script src="js/boss.js?v=16"></script>
+  <script src="js/skins.js?v=16"></script>
+  <script src="js/player.js?v=16"></script>
+  <script src="js/main.js?v=16"></script>
 </body>
 </html>

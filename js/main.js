@@ -59,6 +59,7 @@ const screens = {
   menu: document.getElementById('menu-screen'),
   howto: document.getElementById('howto-screen'),
   shop: document.getElementById('shop-screen'),
+  secret: document.getElementById('secret-screen'),
   gameover: document.getElementById('gameover-screen'),
   victory: document.getElementById('victory-screen'),
 };
@@ -105,6 +106,10 @@ function resetLevel() {
     : null;
   Game.hazards = [];
   Game.ammo = LEVEL.limitedAmmo !== undefined ? LEVEL.limitedAmmo : null;
+  // the hidden doorway above the blue coin (only in the boss level, and
+  // it disappears from the world once the crown has been found)
+  Game.secretPortal = LEVEL.secretPortal ? { ...LEVEL.secretPortal } : null;
+  Game.secretCooldown = 0;
   Game.coins = LEVEL.coins.map((c) => ({ x: c.x, y: c.y, collected: false }));
   Game.projectiles = [];
   Game.particles = [];
@@ -150,6 +155,76 @@ function gameOver() {
   showScreen('gameover');
 }
 
+// ---------------- the secret chamber ----------------
+
+// The hidden doorway floats above the blue coin. Touching it (only a
+// double jump reaches that high) opens the secret chamber overlay.
+function secretPortalUnlocked() {
+  return !!Game.secretPortal && !Profile.owns('crown');
+}
+
+function enterSecretChamber() {
+  Game.state = 'secret';
+  Game.secretCooldown = 1.0;
+  SFX.unlock();
+  const sp = Game.secretPortal;
+  spawnBurst(sp.x + sp.w / 2, sp.y + sp.h / 2, '#fff3b0', 26, 260);
+  drawCrownPreview();
+  showScreen('secret');
+}
+
+// The crown overlay: a golden knight portrait drawn on its own canvas.
+function drawCrownPreview() {
+  const box = document.getElementById('crown-preview');
+  if (!box) return;
+  const c = box.getContext('2d');
+  const W = box.width;
+  const H = box.height;
+  c.clearRect(0, 0, W, H);
+  drawSkinPreview(box, skinById('crown'));
+
+  // a sparkling crown above the knight's helmet
+  c.save();
+  c.translate(W / 2, H * 0.26);
+  c.fillStyle = '#ffd23f';
+  c.strokeStyle = '#8a5a00';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(-34, 8); c.lineTo(-34, -14); c.lineTo(-17, -2);
+  c.lineTo(0, -24); c.lineTo(17, -2); c.lineTo(34, -14); c.lineTo(34, 8);
+  c.closePath();
+  c.fill(); c.stroke();
+  c.fillStyle = '#ff5a4e';
+  c.beginPath(); c.arc(0, -1, 4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#3fb0ff';
+  c.beginPath(); c.arc(-18, 0, 3, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(18, 0, 3, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
+function takeCrown() {
+  Profile.grant('crown');
+  applySkinNow();
+  refreshShop();
+  refreshCoinHud();
+  SFX.victory();
+  Game.state = 'playing';
+  hideScreens();
+  const p = Game.player;
+  spawnBurst(p.centerX, p.centerY, '#fff3b0', 34, 300, true);
+  drawFloatText('CROWN OF POWER!', p.centerX, p.y - 40, '#ffe27a');
+  // the doorway closes behind him - this can only be found once
+  Game.secretPortal = null;
+}
+
+function leaveSecretChamber() {
+  Game.state = 'playing';
+  // grace period so the doorway does not instantly re-open while the
+  // knight is still falling out of it
+  Game.secretCooldown = 1.2;
+  hideScreens();
+}
+
 // Stepping into the magic portal takes Sir Nova to the next level.
 // Your hearts carry over - no free refill for moving forward!
 function nextLevel() {
@@ -193,6 +268,7 @@ function update(dt) {
   updateNovaFlash(dt);
   checkCollisions();
   updateCamera(dt);
+  Game.secretCooldown = Math.max(0, Game.secretCooldown - dt);
 }
 
 // A moving platform glides back and forth along a horizontal rail.
@@ -640,6 +716,17 @@ function checkCollisions() {
     }
   }
 
+  // the hidden doorway above the blue coin: only a double jump reaches
+  // it, and it is gone forever once the crown has been taken
+  if (Game.state === 'playing' && Game.secretCooldown <= 0 &&
+      secretPortalUnlocked()) {
+    const sp = Game.secretPortal;
+    if (rectsOverlap(p.rect, { x: sp.x, y: sp.y, w: sp.w, h: sp.h })) {
+      enterSecretChamber();
+      return;
+    }
+  }
+
   // the blue coin: guarded while the boss lives, and taking it ends
   // the level - this is what the Obsidian King does not want!
   const bc = Game.blueCoin;
@@ -745,6 +832,7 @@ function render() {
   for (const hs of Game.healSlimes) hs.draw(ctx, Game.time);
   if (Game.boss && !Game.boss.dead) Game.boss.draw(ctx, Game.time);
   drawHazards();
+  drawSecretPortal();
   drawBlueCoin();
   for (const pr of Game.projectiles) pr.draw(ctx);
   Game.player.draw(ctx);
@@ -1075,6 +1163,49 @@ function drawPortal() {
   ctx.fillStyle = labelColor;
   ctx.strokeText(label, cx, pt.y - 18 + bobY);
   ctx.fillText(label, cx, pt.y - 18 + bobY);
+}
+
+// The secret doorway above the blue coin. It is deliberately subtle:
+// a shimmering slit of light that is easy to miss from the ground.
+function drawSecretPortal() {
+  if (!secretPortalUnlocked() || Game.secretCooldown > 0.75) return;
+  const sp = Game.secretPortal;
+  const cx = sp.x + sp.w / 2;
+  const cy = sp.y + sp.h / 2;
+  const t = Game.time;
+  const pulse = 0.55 + Math.sin(t * 2.3) * 0.2;
+
+  ctx.save();
+  // soft golden glow
+  ctx.shadowColor = 'rgba(255, 226, 122, 0.9)';
+  ctx.shadowBlur = 24;
+  const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, sp.w * 0.85);
+  g.addColorStop(0, 'rgba(255, 248, 216, ' + pulse + ')');
+  g.addColorStop(0.55, 'rgba(255, 210, 63, ' + pulse * 0.5 + ')');
+  g.addColorStop(1, 'rgba(255, 200, 60, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, sp.w / 2, sp.h / 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // thin vertical slit, like a crack in the air
+  ctx.shadowBlur = 10;
+  ctx.strokeStyle = 'rgba(255, 250, 225, ' + (0.6 + pulse * 0.3) + ')';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx, sp.y + 4);
+  ctx.lineTo(cx + Math.sin(t * 3) * 2, sp.y + sp.h - 4);
+  ctx.stroke();
+  ctx.restore();
+
+  // two rising sparkles
+  for (let i = 0; i < 2; i++) {
+    const ph = (t * 0.7 + i * 0.5) % 1;
+    ctx.fillStyle = 'rgba(255, 243, 176, ' + (1 - ph) + ')';
+    ctx.beginPath();
+    ctx.arc(cx + Math.sin(t * 2 + i * 3) * 10, sp.y + sp.h - ph * sp.h, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 // Obsidian walls the boss calls down from the sky.
@@ -1489,11 +1620,13 @@ function beginRoundRectC(c, x, y, w, h, r) {
   c.roundRect(x, y, w, h, r);
 }
 
-// Build one card per skin, once.
+// Build one card per skin, once. Hidden skins (the secret crown) are
+// never listed here, so the shop cannot reveal them.
 function buildShop() {
   const grid = document.getElementById('skin-grid');
   grid.innerHTML = '';
   for (const sk of SKINS) {
+    if (sk.hidden) continue;
     const card = document.createElement('div');
     card.className = 'skin-card';
     card.dataset.skin = sk.id;
@@ -1687,6 +1820,10 @@ function init() {
     refreshShop();
   });
   document.getElementById('btn-shop-back').addEventListener('click', () => showScreen('menu'));
+
+  // secret chamber: take the crown or step back into the level
+  document.getElementById('btn-crown-take').addEventListener('click', takeCrown);
+  document.getElementById('btn-crown-leave').addEventListener('click', leaveSecretChamber);
 
   // reset asks once before wiping anything
   const confirmEl = document.getElementById('reset-confirm');

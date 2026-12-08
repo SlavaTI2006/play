@@ -18,14 +18,18 @@ class Projectile {
     this.age = 0;
     this.dead = false;   // flagged when it should be removed
 
-    // the player's bolts take their colours from the equipped weapon
-    if (!hostile && typeof weaponForSkin === 'function' && typeof Profile !== 'undefined') {
-      const wep = weaponForSkin(Profile.skin);
+    // the player's bolts take their colours AND stats from the weapon
+    this.damage = 1;
+    if (!hostile) {
+      const wep = (typeof equippedWeapon === 'function') ? equippedWeapon() : null;
       if (wep) {
         this.glow = 'rgba(' + wep.glow + ', 0.95)';
         this.trailColor = wep.bolt;
         this.tailColor = wep.bolt;
         this.headColor = wep.boltHead;
+        this.damage = wep.damage || 1;
+        this.w = wep.size || 24;
+        this.h = Math.max(8, Math.round(this.w * 0.42));
       }
     }
   }

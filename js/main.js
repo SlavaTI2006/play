@@ -26,6 +26,8 @@ const Game = {
   projectiles: [],
   coins: [],
   particles: [],
+  floaters: [],  // rising text like "-1 COIN"
+  novaFlash: 0,  // screen flash from the crimson nova
   cameraX: 0,
   coinCount: 0,
   time: 0,
@@ -106,6 +108,8 @@ function resetLevel() {
   Game.coins = LEVEL.coins.map((c) => ({ x: c.x, y: c.y, collected: false }));
   Game.projectiles = [];
   Game.particles = [];
+  Game.floaters = [];
+  Game.novaFlash = 0;
   Game.coinCount = 0;
   Game.cameraX = 0;
 }
@@ -185,6 +189,8 @@ function update(dt) {
   updateHazards(dt);
   updateProjectiles(dt);
   updateParticles(dt);
+  updateFloaters(dt);
+  updateNovaFlash(dt);
   checkCollisions();
   updateCamera(dt);
 }
@@ -474,6 +480,55 @@ function updateParticles(dt) {
   Game.particles = Game.particles.filter((pt) => pt.life > 0);
 }
 
+// EVERY slime on the level takes a hit. This one is fired by the CRIMSON
+// skin. Safe to call when the array is empty.
+function novaAllSlimes() {
+  let killed = 0;
+  for (const e of Game.enemies) {
+    if (e.dead) continue;
+    e.takeHit();
+    spawnBurst(e.x + e.w / 2, e.y + e.h / 2, '#ff6b5e', 10, 220);
+    if (e.dead) { killed++; SFX.enemyDie(); }
+  }
+  Game.novaFlash = 0.35;
+  SFX.bossFire();
+  if (Game.player) drawFloatText('SLIME NOVA!', Game.player.centerX, Game.player.y - 30, '#ff8a7a');
+  if (killed > 0) {
+    Profile.addCoins(killed); // each slime that pops drops a coin
+    refreshCoinHud();
+  }
+}
+function drawFloatText(text, x, y, color) {
+  Game.floaters.push({ text, x, y, color, life: 1.0, maxLife: 1.0 });
+}
+
+function updateFloaters(dt) {
+  for (const f of Game.floaters) {
+    f.y -= 42 * dt;
+    f.life -= dt;
+  }
+  Game.floaters = Game.floaters.filter((f) => f.life > 0);
+}
+
+function updateNovaFlash(dt) {
+  Game.novaFlash = Math.max(0, Game.novaFlash - dt);
+}
+
+function drawFloaters() {
+  ctx.font = 'bold 18px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const f of Game.floaters) {
+    ctx.globalAlpha = Math.min(1, (f.life / f.maxLife) * 1.6);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(20, 15, 40, 0.85)';
+    ctx.fillStyle = f.color;
+    ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
 function updateCamera(dt) {
   // keep Sir Nova near the center, clamped to the level edges
   const target = clamp(Game.player.centerX - VIEW_W / 2, 0, LEVEL.WORLD_WIDTH - VIEW_W);
@@ -504,6 +559,9 @@ function checkCollisions() {
         SFX.enemyDie();
         spawnBurst(hit.x + hit.w / 2, hit.y + hit.h / 2, '#ff9d47', 18, 260);
       }
+      // CRIMSON GUARD: 5% chance this bolt blasts every slime on the level
+      const skin = p.skin || SKINS[0];
+      if (skin.novaChance && Math.random() < skin.novaChance) novaAllSlimes();
       continue;
     }
 
@@ -607,12 +665,40 @@ function checkCollisions() {
 function damagePlayer(amount, knockDir) {
   const p = Game.player;
   if (p.invuln > 0) return;
+
+  const skin = p.skin || SKINS[0];
+
+  // OBSIDIAN KNIGHT: 30% chance the hit glances off completely
+  if (skin.dodgeChance && Math.random() < skin.dodgeChance) {
+    p.invuln = 0.5;
+    SFX.heal();
+    spawnBurst(p.centerX, p.centerY, '#c9a0ff', 14, 220);
+    drawFloatText('DODGED!', p.centerX, p.y - 30, '#d9c2ff');
+    return;
+  }
+
   p.health -= amount;
   p.invuln = 1.2;
   p.vx = knockDir * 260;
   p.vy = -320;
   SFX.hurt();
   spawnBurst(p.centerX, p.centerY, '#ff6b6b', 10, 200);
+
+  // getting hurt costs money: one coin per hit
+  if (Profile.coins > 0) {
+    Profile.loseCoins(1);
+    drawFloatText('-1 COIN', p.centerX, p.y - 30, '#ff9d9d');
+    refreshCoinHud();
+  }
+
+  // EMERALD RANGER: 10% chance to regain a heart after being hurt
+  if (skin.healChance && Math.random() < skin.healChance && p.health < p.maxHealth) {
+    p.health += 1;
+    SFX.heal();
+    spawnBurst(p.centerX, p.centerY - 10, '#7ee85a', 12, 180);
+    drawFloatText('+1 HEART', p.centerX, p.y - 52, '#bfe08f');
+  }
+
   if (p.health <= 0) gameOver();
 }
 
@@ -663,9 +749,16 @@ function render() {
   for (const pr of Game.projectiles) pr.draw(ctx);
   Game.player.draw(ctx);
   drawParticles();
+  drawFloaters();
   ctx.restore();
 
   drawUI();
+
+  // crimson nova: a red flash over the whole scene
+  if (Game.novaFlash > 0) {
+    ctx.fillStyle = 'rgba(255, 90, 80, ' + Math.min(0.45, Game.novaFlash) + ')';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
 }
 
 function drawSky() {
@@ -1418,11 +1511,16 @@ function buildShop() {
     const price = document.createElement('div');
     price.className = 'skin-price';
 
+    // what this skin does for you
+    const perk = document.createElement('div');
+    perk.className = 'skin-perk';
+    perk.textContent = sk.perk || '';
+
     const action = document.createElement('button');
     action.className = 'menu-button skin-action';
     action.addEventListener('click', () => onSkinAction(sk.id));
 
-    card.append(cv, name, price, action);
+    card.append(cv, name, perk, price, action);
     grid.appendChild(card);
   }
   refreshShop();
@@ -1486,6 +1584,17 @@ function onSkinAction(id) {
 // Equip immediately, even in the middle of a run.
 function applySkinNow() {
   if (Game.player) Game.player.skin = Profile.equipped();
+}
+
+// Wipe the wallet and every unlocked skin, then start from Knight Blue.
+function resetSkins() {
+  Profile.reset();
+  applySkinNow();
+  refreshShop();
+  refreshCoinHud();
+  SFX.hurt();
+  const confirmEl = document.getElementById('reset-confirm');
+  if (confirmEl) confirmEl.classList.add('hidden');
 }
 
 // Small "bank" line under the level select on the main menu.
@@ -1578,6 +1687,16 @@ function init() {
     refreshShop();
   });
   document.getElementById('btn-shop-back').addEventListener('click', () => showScreen('menu'));
+
+  // reset asks once before wiping anything
+  const confirmEl = document.getElementById('reset-confirm');
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    confirmEl.classList.toggle('hidden');
+  });
+  document.getElementById('btn-reset-no').addEventListener('click', () => {
+    confirmEl.classList.add('hidden');
+  });
+  document.getElementById('btn-reset-yes').addEventListener('click', resetSkins);
   document.getElementById('btn-howto').addEventListener('click', () => showScreen('howto'));
   document.getElementById('btn-back').addEventListener('click', () => showScreen('menu'));
   document.getElementById('btn-restart').addEventListener('click', retryLevel);

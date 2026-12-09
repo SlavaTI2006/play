@@ -15,10 +15,11 @@ class Enemy {
     this.speed = data.speed || 85; // later levels spawn faster slimes
     this.dir = 1;
     this.baseHp = data.hp || 2;    // the slime's designed toughness
-    // every slime is twice as tough as before
-    this.maxHp = this.baseHp * 2;
-    this.hp = this.maxHp;
     this.kind = data.kind || 'normal'; // 'normal' or 'laser'
+    // The red and orange (non-laser) slimes are twice as tough as before;
+    // the blue laser slimes keep their original health.
+    this.maxHp = this.kind === 'laser' ? this.baseHp : this.baseHp * 2;
+    this.hp = this.maxHp;
     if (this.kind === 'laser') this.shootCooldown = 1 + Math.random() * 0.8;
     this.hitFlash = 0;     // brief white flash after being hit
     this.dead = false;

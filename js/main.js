@@ -77,7 +77,7 @@ function hideScreens() {
 // (Re)build every entity from the current level's data.
 function resetLevel() {
   Game.player = new Player(LEVEL.SPAWN);
-  Game.player.skin = Profile.equipped(); // the skin chosen in the shop
+  Game.player.applySkin(Profile.equipped()); // the skin chosen in the shop
   // runtime copies of the platforms: crumble state, swing positions and
   // collision boxes live on the copy, never on the level template
   Game.platforms = LEVEL.platforms.map((p) => {
@@ -1933,7 +1933,7 @@ function onWeaponAction(id) {
 
 // Equip immediately, even in the middle of a run.
 function applySkinNow() {
-  if (Game.player) Game.player.skin = Profile.equipped();
+  if (Game.player) Game.player.applySkin(Profile.equipped());
 }
 
 // Wipe the wallet and every unlocked skin + weapon, then start from

@@ -217,7 +217,7 @@ const WEAPONS = [
     perk: 'Tiny rose wand. Pink bolts, super fast.',
   },
   {
-    // the crown's own weapon - never sold, granted with the crown
+    // comes free with the DIRTY SKIN skin - tiny and very quick
     id: 'radiant', name: 'RADIANT SCEPTRE', shape: 'crown', forSkin: 'crown',
     price: null, hidden: true,
     wood: '#b8860b', woodEdge: '#5a3b00', metal: '#fff3b0', metalEdge: '#b8860b',

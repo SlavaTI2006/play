@@ -50,12 +50,12 @@ const SKINS = [
   {
     // A red knight with a bargain: collect COINS_PER_HEART coins while
     // wearing it, then trade the whole run's coins for one extra heart.
-    id: 'vow', name: 'RED VOW', price: 60,
+    id: 'vow', name: 'RED SKIN', price: 50,
     armorTop: '#ff5a5a', armorBottom: '#8e0f1a', outline: '#4a060e',
     helmet: '#e02b34', visor: '#260408', belt: '#ffd23f',
     emblem: '#ffd9d0', arms: '#3f0509', muzzle: '#ff8a7a',
     plume: '#ffd9a0', plumeEdge: '#c98f1b',
-    coinHeartBonus: 1, perk: 'Collect 50 coins per run: +1 heart.',
+    maxHearts: 4, perk: '+1 heart for just 50 coins!.',
   },
   {
     id: 'golden', name: 'GOLDEN SKIN', price: 500,
@@ -66,7 +66,7 @@ const SKINS = [
     doubleJump: true, perk: 'Double jump! Press jump again in mid-air.',
   },
   {
-    id: 'pink', name: 'PINK ROSE', price: 120,
+    id: 'pink', name: 'ROSE SKIN', price: 120,
     armorTop: '#ffb6d5', armorBottom: '#e0559a', outline: '#8a2450',
     helmet: '#ff9cc4', visor: '#4a0f2a', belt: '#fff0f6',
     emblem: '#ffffff', arms: '#7a1f45', muzzle: '#ffd6e8',
@@ -121,7 +121,7 @@ function skinById(id) {
 
 const WEAPONS = [
   {
-    id: 'arcane', name: 'ARCANE STAFF', shape: 'staff', forSkin: 'knight', price: 0,
+    id: 'arcane', name: 'BASIC SCEPTRE', shape: 'staff', forSkin: 'knight', price: 0,
     wood: '#6e4a20', woodEdge: '#3f2a10', metal: '#c9c9d8', metalEdge: '#6b6b80',
     gem: '#3fb0ff', glow: '90, 190, 255', bolt: '#7fd0ff', boltHead: '#ffffff',
     damage: 1, cooldown: 0.28, speed: 720, size: 24, knock: 0,
@@ -135,14 +135,14 @@ const WEAPONS = [
     perk: 'Heavy bronze mace. 2 damage, slow shots.',
   },
   {
-    id: 'wisp', name: 'WISP TWIG', shape: 'wisp', forSkin: 'emerald', price: 40,
+    id: 'wisp', name: 'WISP SCEPTRE', shape: 'wisp', forSkin: 'emerald', price: 40,
     wood: '#4f7a2a', woodEdge: '#2a4415', metal: '#c9a04a', metalEdge: '#7c6420',
     gem: '#a8ff8f', glow: '150, 240, 120', bolt: '#a8ff8f', boltHead: '#f0ffe0',
     damage: 1, cooldown: 0.15, speed: 860, size: 18, knock: 0,
     perk: 'Tiny twig. Fast little bolts.',
   },
   {
-    id: 'void', name: 'VOID ROD', shape: 'orb', forSkin: 'obsidian', price: 110,
+    id: 'void', name: 'VOID SCEPTRE', shape: 'orb', forSkin: 'obsidian', price: 110,
     wood: '#2a2040', woodEdge: '#120b22', metal: '#a86ee8', metalEdge: '#5a2ea6',
     gem: '#c9a0ff', glow: '180, 140, 255', bolt: '#c9a0ff', boltHead: '#f3e6ff',
     damage: 2, cooldown: 0.34, speed: 760, size: 28, knock: 10,
@@ -150,14 +150,14 @@ const WEAPONS = [
   },
   {
     // comes free with the RED VOW skin - a slow, heavy two-damage scepter
-    id: 'vowblade', name: 'VOW SCEPTRE', shape: 'scepter', forSkin: 'vow', price: 60,
+    id: 'vowblade', name: 'RED SCEPTRE', shape: 'scepter', forSkin: 'vow', price: 60,
     wood: '#6a0c14', woodEdge: '#2e0307', metal: '#ff6b5e', metalEdge: '#9c1f14',
     gem: '#ff5a5a', glow: '255, 90, 90', bolt: '#ff8a7a', boltHead: '#ffe0d8',
     damage: 2, cooldown: 0.62, speed: 620, size: 32, knock: 35,
     perk: 'Red vow scepter. 2 damage, slow heavy bolts.',
   },
   {
-    id: 'blade', name: 'RUNEBLADE', shape: 'blade', price: 120,
+    id: 'blade', name: 'SWORD', shape: 'blade', price: 125,
     wood: '#3c2a1a', woodEdge: '#1e140b', metal: '#dfe8ff', metalEdge: '#8d9abf',
     gem: '#7fe9ff', glow: '120, 210, 255', bolt: '#9fe0ff', boltHead: '#ffffff',
     damage: 3, cooldown: 0.62, speed: 900, size: 40, knock: 40,
@@ -167,25 +167,25 @@ const WEAPONS = [
     id: 'sun', name: 'SUN SCEPTRE', shape: 'crown', forSkin: 'golden', price: 180,
     wood: '#8a5a00', woodEdge: '#4a2e00', metal: '#ffe27a', metalEdge: '#b8860b',
     gem: '#fff3b0', glow: '255, 230, 140', bolt: '#ffe27a', boltHead: '#ffffff',
-    damage: 2, cooldown: 0.26, speed: 840, size: 26, knock: 10,
+    damage: 2, cooldown: 0.20, speed: 840, size: 26, knock: 10,
     perk: 'Sun-crowned staff. 2 damage, fast.',
   },
   {
-    id: 'hammer', name: 'IRON HAMMER', shape: 'hammer', price: 200,
+    id: 'hammer', name: 'STRONG HAMMER', shape: 'hammer', price: 200,
     wood: '#5a3a1c', woodEdge: '#2a1a0a', metal: '#9aa3b0', metalEdge: '#4a515c',
     gem: '#ffb35c', glow: '255, 170, 90', bolt: '#ffcf8a', boltHead: '#fff6d8',
-    damage: 4, cooldown: 0.85, speed: 520, size: 46, knock: 70,
+    damage: 4, cooldown: 0.80, speed: 520, size: 46, knock: 70,
     perk: 'War hammer. 4 damage, very slow.',
   },
   {
-    id: 'trident', name: 'TIDAL TRIDENT', shape: 'trident', price: 160,
+    id: 'trident', name: 'BLUE TRIDENT', shape: 'trident', price: 160,
     wood: '#1f4a6e', woodEdge: '#0c2436', metal: '#8fe8ff', metalEdge: '#2f7fa8',
     gem: '#3ff0ff', glow: '100, 230, 255', bolt: '#8ff4ff', boltHead: '#ffffff',
     damage: 2, cooldown: 0.4, speed: 780, size: 30, knock: 20,
     perk: 'Three prongs. 2 damage, middling speed.',
   },
   {
-    id: 'axe', name: 'CRESCENT AXE', shape: 'axe', price: 170,
+    id: 'axe', name: 'GOOD AXE', shape: 'axe', price: 170,
     wood: '#6a4a24', woodEdge: '#33210f', metal: '#d9d2c4', metalEdge: '#7a705f',
     gem: '#ff7a5c', glow: '255, 140, 100', bolt: '#ffa07a', boltHead: '#fff0e0',
     damage: 3, cooldown: 0.55, speed: 700, size: 36, knock: 50,
@@ -231,7 +231,6 @@ const MONEY_CODES = {
   SlavaTI2006: 250,
   Vilen255: 9999,
   yanai1742: 200,
-  dady: 200,
 };
 
 function weaponById(id) {

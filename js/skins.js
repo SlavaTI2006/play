@@ -83,7 +83,8 @@ const SKINS = [
     emblem: '#ffffff', arms: '#b8860b', muzzle: '#ffffff',
     plume: '#ffffff', plumeEdge: '#c9c9d8',
     doubleJump: true, healChance: 0.30, dodgeChance: 0.40, novaChance: 0.20,
-    maxHearts: 6,
+    maxHearts: 7,
+    pitProof: true,
     perk: 'ALL POWERS AT ONCE, plus 6 hearts. Found in the secret chamber.',
   },
     {

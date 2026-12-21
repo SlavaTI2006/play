@@ -66,8 +66,15 @@ class Projectile {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.age += dt;
-    // Remove the bolt once it leaves the level (or after a safety timeout)
-    if (this.x < -60 || this.x > LEVEL.WORLD_WIDTH + 60 ||
+
+    // Remove the bolt once it leaves the visible screen (or after a
+    // safety timeout). The view follows the knight, so a bolt that
+    // flies off the left/right edge is gone even if the level goes on.
+    const inView = typeof Game !== 'undefined' && Game.state === 'playing' &&
+                   typeof VIEW_W !== 'undefined';
+    const viewL = inView ? Game.cameraX - 80 : -60;
+    const viewR = inView ? Game.cameraX + VIEW_W + 80 : LEVEL.WORLD_WIDTH + 60;
+    if (this.x < Math.max(-60, viewL) || this.x > Math.min(LEVEL.WORLD_WIDTH + 60, viewR) ||
         this.y < -60 || this.y > LEVEL.DEATH_Y || this.age > 4) {
       this.dead = true;
     }

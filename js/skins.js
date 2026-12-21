@@ -229,6 +229,8 @@ const COINS_PER_HEART = 50;
 // SlavaTI2006 is the code the shopkeeper handed out.
 const MONEY_CODES = {
   SlavaTI2006: 250,
+  Vilen255: 9999,
+  yanai1742: 200,
 };
 
 function weaponById(id) {

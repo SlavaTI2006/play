@@ -225,6 +225,15 @@ const WEAPONS = [
     damage: 2, cooldown: 0.22, speed: 860, size: 28, knock: 20,
     perk: 'The crown\'s own sceptre. Fast and strong.',
   },
+  {
+    // the dirty's own weapon - sold, granted with dirty
+    id: 'sceptre', name: 'CHOCOLATE SCEPTRE', shape: 'dirty', forSkin: 'dirty',
+    price: 50,
+    wood: '#7c7972', woodEdge: '#5a3b00', metal: '#999372', metalEdge: '#b8860b',
+    gem: '#6d6464', glow: '255, 250, 210', bolt: '#4d4a40', boltHead: '#665858',
+    damage: 2, cooldown: 0.35, speed: 860, size: 20, knock: 20,
+    perk: 'dirty is dirty this is CHOCOLATE!',
+  },
 ];
 
 // The weapon that comes with a knight skin.

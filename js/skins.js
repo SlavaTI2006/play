@@ -16,7 +16,7 @@
 
 const SKINS = [
   {
-    id: 'knight', name: 'KNIGHT BLUE', price: 0,
+    id: 'knight', name: 'BASIC SKIN', price: 0,
     armorTop: '#5b95f5', armorBottom: '#2b5fc0', outline: '#1c3f8f',
     helmet: '#4f8ef7', visor: '#12244d', belt: '#d9a441',
     emblem: '#bfe0ff', arms: '#274b8f', muzzle: '#59c2ff',
@@ -24,7 +24,7 @@ const SKINS = [
     perk: 'Collect coins, dodge slimes, stay alive.',
   },
   {
-    id: 'crimson', name: 'CRIMSON GUARD', price: 40,
+    id: 'crimson', name: 'CRIMSON SKIN', price: 50,
     armorTop: '#f0625a', armorBottom: '#b3261e', outline: '#6e1420',
     helmet: '#e84a42', visor: '#330d0d', belt: '#ffd23f',
     emblem: '#ffe3c2', arms: '#5c1010', muzzle: '#ffb35c',
@@ -32,7 +32,7 @@ const SKINS = [
     novaChance: 0.05, perk: '5% chance a bolt blasts EVERY slime.',
   },
   {
-    id: 'emerald', name: 'EMERALD RANGER', price: 90,
+    id: 'emerald', name: 'EMERALD SKIN', price: 120,
     armorTop: '#6fe06a', armorBottom: '#2f8f3a', outline: '#1c5c24',
     helmet: '#54cc55', visor: '#0f2b12', belt: '#c9a04a',
     emblem: '#e0ffcf', arms: '#1f5c26', muzzle: '#a8ff8f',
@@ -40,7 +40,7 @@ const SKINS = [
     healChance: 0.10, perk: '10% chance to regain a heart when hurt.',
   },
   {
-    id: 'obsidian', name: 'OBSIDIAN KNIGHT', price: 150,
+    id: 'obsidian', name: 'OBSIDIAN SKIN', price: 250,
     armorTop: '#6b5f9e', armorBottom: '#241a3d', outline: '#120b22',
     helmet: '#3a2f52', visor: '#04020a', belt: '#a86ee8',
     emblem: '#d9c2ff', arms: '#181026', muzzle: '#b48cff',
@@ -58,7 +58,7 @@ const SKINS = [
     coinHeartBonus: 1, perk: 'Collect 50 coins per run: +1 heart.',
   },
   {
-    id: 'golden', name: 'GOLDEN KING', price: 250,
+    id: 'golden', name: 'GOLDEN SKIN', price: 500,
     armorTop: '#ffe27a', armorBottom: '#d99a1a', outline: '#7c4a12',
     helmet: '#ffd23f', visor: '#5a3b00', belt: '#fff3b0',
     emblem: '#fff8d8', arms: '#8a5a00', muzzle: '#fff3c0',
@@ -82,7 +82,7 @@ const SKINS = [
     helmet: '#ffe27a', visor: '#5a3b00', belt: '#ffffff',
     emblem: '#ffffff', arms: '#b8860b', muzzle: '#ffffff',
     plume: '#ffffff', plumeEdge: '#c9c9d8',
-    doubleJump: true, healChance: 0.10, dodgeChance: 0.30, novaChance: 0.05,
+    doubleJump: true, healChance: 0.30, dodgeChance: 0.40, novaChance: 0.20,
     maxHearts: 6,
     perk: 'ALL POWERS AT ONCE, plus 6 hearts. Found in the secret chamber.',
   },
